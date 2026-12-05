@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis-Sphere 700mm — 3D CAD Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root { --background:#0b1120; --card:#111827; --border:#1f2937; --foreground:#f8fafc; --muted-foreground:#94a3b8; --primary:#0284c7; --primary-foreground:#fff; }
+    html, body { background: var(--background); color: var(--foreground); margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-[var(--background)] max-w-5xl mx-auto text-[var(--foreground)] antialiased p-2">
+  <div class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-xl p-4 shadow-sm">
+    <!-- Top Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Aegis-Sphere 700 mm — 3D CAD Assembly</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Drag to orbit · Scroll to zoom · Matches FreeCAD STEP export</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-shell" onclick="toggleShell()" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          Shell: Translucent
+        </button>
+        <button onclick="resetCamera()" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          Reset View
+        </button>
+      </div>
+    </div>
+
+    <!-- 3D Viewport -->
+    <div class="relative mt-2.5 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+      <canvas id="cad-canvas" width="640" height="310" class="w-full h-[300px] block cursor-grab active:cursor-grabbing"></canvas>
+      <div class="absolute bottom-2 left-2.5 flex flex-wrap gap-2 pointer-events-none">
+        <span class="px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+          Ø700 mm · Plate +40 mm
+        </span>
+        <span class="px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+          2.5:1 Pendulum · 3:1 900RPM Flywheel · Polar Trunnions
+        </span>
+      </div>
+    </div>
+
+    <!-- Pendulum Swing Control -->
+    <div class="mt-2.5 pt-2 border-t border-[var(--border)] flex items-center justify-between gap-4">
+      <label for="swing-slider" class="text-xs font-medium text-[var(--muted-foreground)] whitespace-nowrap">
+        Pendulum Swing: <span id="swing-val" class="text-[var(--foreground)] font-semibold">0°</span>
+      </label>
+      <input id="swing-slider" type="range" min="-60" max="60" value="0" oninput="setPendulum(this.value)"
+        class="w-full max-w-xs accent-[var(--primary)] cursor-pointer" />
+      <button onclick="setPendulum(0); document.getElementById('swing-slider').value=0;"
+        class="px-2 py-0.5 text-xs rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        Center
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cad-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let yaw = 0.55;
+    let pitch = 0.28;
+    let zoom = 0.40;
+    let pendDeg = 0;
+    let shellMode = 'translucent'; // 'translucent' | 'hidden'
+    let dragging = false, lastX = 0, lastY = 0;
+
+    // Static and dynamic triangle lists
+    const staticTris = [];
+    const pendTris = [];
+    const shellTris = [];
+
+    function addTri(list, a, b, c, color, alpha = 1.0) {
+      list.push({ v: [a, b, c], color, alpha });
+    }
+
+    function addBox(list, cx, cy, cz, sx, sy, sz, color, alpha = 1.0) {
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+      const p = [
+        [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+        [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+        [cx - hx, cy - hy, cz + hz], [cx + hx, cy - hy, cz + hz],
+        [cx + hx, cy + hy, cz + hz], [cx - hx, cy + hy, cz + hz]
+      ];
+      const faces = [
+        [0, 3, 2, 1], [4, 5, 6, 7],
+        [0, 1, 5, 4], [2, 3, 7, 6],
+        [0, 4, 7, 3], [1, 2, 6, 5]
+      ];
+      for (const f of faces) {
+        addTri(list, p[f[0]], p[f[1]], p[f[2]], color, alpha);
+        addTri(list, p[f[0]], p[f[2]], p[f[3]], color, alpha);
+      }
+    }
+
+    function addCylinder(list, cx, cy, cz, r, h, axis, segs, color, alpha = 1.0) {
+      const hh = h / 2;
+      const ringA = [], ringB = [];
+      for (let i = 0; i < segs; i++) {
+        const ang = (i / segs) * Math.PI * 2;
+        const u = r * Math.cos(ang), v = r * Math.sin(ang);
+        if (axis === 'z') {
+          ringA.push([cx + u, cy + v, cz - hh]);
+          ringB.push([cx + u, cy + v, cz + hh]);
+        } else if (axis === 'x') {
+          ringA.push([cx - hh, cy + u, cz + v]);
+          ringB.push([cx + hh, cy + u, cz + v]);
+        } else {
+          ringA.push([cx + u, cy - hh, cz + v]);
+          ringB.push([cx + u, cy + hh, cz + v]);
+        }
+      }
+      const cA = axis === 'z' ? [cx, cy, cz - hh] : axis === 'x' ? [cx - hh, cy, cz] : [cx, cy - hh, cz];
+      const cB = axis === 'z' ? [cx, cy, cz + hh] : axis === 'x' ? [cx + hh, cy, cz] : [cx, cy + hh, cz];
+      for (let i = 0; i < segs; i++) {
+        const n = (i + 1) % segs;
+        addTri(list, ringA[i], ringB[i], ringB[n], color, alpha);
+        addTri(list, ringA[i], ringB[n], ringA[n], color, alpha);
+        addTri(list, cA, ringA[n], ringA[i], color, alpha);
+        addTri(list, cB, ringB[i], ringB[n], color, alpha);
+      }
+    }
+
+    function addSphere(list, cx, cy, cz, r, latSegs, lonSegs, color, alpha = 1.0) {
+      for (let i = 0; i < latSegs; i++) {
+        const t1 = (i / latSegs) * Math.PI - Math.PI / 2;
+        const t2 = ((i + 1) / latSegs) * Math.PI - Math.PI / 2;
+        for (let j = 0; j < lonSegs; j++) {
+          const p1 = (j / lonSegs) * Math.PI * 2;
+          const p2 = ((j + 1) / lonSegs) * Math.PI * 2;
+          const pt = (t, p) => [
+            cx + r * Math.cos(t) * Math.cos(p),
+            cy + r * Math.cos(t) * Math.sin(p),
+            cz + r * Math.sin(t)
+          ];
+          const a = pt(t1, p1), b = pt(t1, p2), c = pt(t2, p2), d = pt(t2, p1);
+          if (i > 0) addTri(list, a, b, c, color, alpha);
+          if (i < latSegs - 1) addTri(list, a, c, d, color, alpha);
+        }
+      }
+    }
+
+    // Build CAD geometry (exact 700mm scale, coordinates in mm, Z-up)
+    // 1. Mounting Plate (z = +40..+48)
+    addCylinder(staticTris, 0, 0, 44, 285, 8, 'z', 28, [82, 92, 104]);
+
+    // 2. Inverted Ø240mm Flywheel Driven via 3:1 Step-Up (36T->12T) by Offset 2nd Johnson Motor
+    addBox(staticTris, -26, 0, 51, 84, 48, 6, [115, 123, 134]);
+    addCylinder(staticTris, -48, 0, 70, 24, 32, 'z', 16, [110, 118, 128]);
+    addCylinder(staticTris, 0, 0, 102, 18, 96, 'z', 16, [110, 118, 128]);
+    addCylinder(staticTris, -48, 0, 101, 18.5, 102, 'z', 16, [115, 122, 132]);
+    addCylinder(staticTris, -48, 0, 165, 4, 26, 'z', 10, [210, 215, 220]);
+    addCylinder(staticTris, -48, 0, 171, 36, 10, 'z', 20, [217, 165, 56]);
+    addCylinder(staticTris, 0, 0, 171, 12, 10, 'z', 14, [165, 173, 184]);
+    addCylinder(staticTris, 0, 0, 146, 6, 132, 'z', 10, [210, 215, 220]);
+    addCylinder(staticTris, 0, 0, 199, 120, 42, 'z', 28, [182, 190, 200]);
+
+    // 3. 4x Support Rods (45/135/225/315 deg X-brace) & 360-deg Ball-Transfer Freewheels
+    const zFw = -224;
+    const rodPos = [[169.7, 169.7], [-169.7, 169.7], [-169.7, -169.7], [169.7, -169.7]];
+    for (const [rx, ry] of rodPos) {
+      addCylinder(staticTris, rx, ry, -80, 7, 240, 'z', 10, [175, 185, 195]);
+      addCylinder(staticTris, rx, ry, zFw + 10, 19, 22, 'z', 14, [95, 105, 118]);
+      addCylinder(staticTris, rx, ry, zFw + 8, 22, 4, 'z', 14, [120, 130, 144]);
+      addSphere(staticTris, rx, ry, zFw, 14, 8, 12, [215, 222, 232]);
+    }
+    // +/-Y Polar Pitch Trunnion Arms dropped from Main Plate (r=240, z=+40->0) to Joiner Ring (r=338.5)
+    for (const sy of [1, -1]) {
+      addBox(staticTris, 0, sy * 240, 20, 24, 24, 46, [199, 142, 46]);
+      addBox(staticTris, 0, sy * 284, 0, 22, 88, 14, [199, 142, 46]);
+      addCylinder(staticTris, 0, sy * 331, 0, 12, 14, 'y', 12, [160, 118, 40]);
+    }
+
+    // 4. Trimmed Hanger Brackets, Parallel Y-Axis Johnson Motor, Coplanar 2.5:1 Gear Train (14T->20T->35T)
+    addBox(staticTris, -29, -43, 18, 142, 6, 44, [96, 106, 116]);
+    addBox(staticTris, -29, 61, 18, 142, 6, 44, [96, 106, 116]);
+    addBox(staticTris, 0, -43, -42, 34, 6, 76, [96, 106, 116]);
+    addBox(staticTris, 0, 61, -42, 34, 6, 76, [96, 106, 116]);
+    addCylinder(staticTris, -60.85, -17, 8.5, 18.5, 102, 'y', 14, [115, 122, 132]);
+    addCylinder(staticTris, -60.85, 47, 8.5, 4, 26, 'y', 10, [210, 215, 220]);
+    addCylinder(staticTris, -33, 9, -11, 4, 110, 'y', 10, [210, 215, 220]);
+    addCylinder(staticTris, -60.85, 48, 8.5, 14, 10, 'y', 14, [217, 165, 56]);
+    addCylinder(staticTris, -33, 48, -11, 20, 10, 'y', 18, [165, 173, 184]);
+    addCylinder(staticTris, 0, 48, -55, 35, 12, 'y', 22, [190, 196, 204]);
+    addCylinder(staticTris, 0, 8, -55, 6, 116, 'y', 10, [210, 215, 220]);
+    // Central Spherical Pivot Hub (z = -55) & Equatorial Support_Rod_Tie_Frame Ring + Tie-Rods (z = 0)
+    addSphere(staticTris, 0, 0, -55, 26, 8, 12, [135, 145, 160]);
+    addCylinder(staticTris, 0, 152, 0, 7, 176, 'y', 10, [148, 158, 172]);
+    addCylinder(staticTris, 0, -143, 0, 7, 194, 'y', 10, [148, 158, 172]);
+    for (let i = 0; i < 24; i++) {
+      const a1 = (i / 24) * Math.PI * 2;
+      const a2 = ((i + 1) / 24) * Math.PI * 2;
+      const mx = 240 * Math.cos((a1 + a2) / 2);
+      const my = 240 * Math.sin((a1 + a2) / 2);
+      addBox(staticTris, mx, my, 0, 18, 18, 12, [148, 158, 172]);
+    }
+
+    // 5. On-Plate Electronics & Rule 9 RF E-Stop
+    // Rule 9 E-Stop (Left)
+    addBox(staticTris, -155, 0, 55.5, 80, 70, 3, [165, 30, 30]);
+    addBox(staticTris, -173, -2, 68, 30, 26, 22, [30, 82, 200]);
+    addBox(staticTris, -139, 0, 62, 22, 20, 10, [217, 148, 26]);
+    addCylinder(staticTris, -139, 0, 91, 2, 48, 'z', 8, [245, 158, 11]);
+    // ESP32 + MPU-6050 PCB (Right)
+    addBox(staticTris, 157, 0, 55.5, 85, 70, 3, [21, 128, 61]);
+    addBox(staticTris, 152, 0, 60, 28, 18, 5, [35, 40, 48]);
+    // Dual BTS7960 Drivers
+    addBox(staticTris, -125, -120, 69, 50, 50, 34, [45, 55, 70]);
+    addBox(staticTris, 140, -120, 69, 50, 50, 34, [45, 55, 70]);
+    // Raspberry Pi 3B+ & Forward Wide-Angle Camera
+    addBox(staticTris, 0, 143, 63, 85, 56, 18, [26, 135, 68]);
+    addBox(staticTris, 0, 194, 68, 36, 18, 32, [38, 40, 48]);
+    addCylinder(staticTris, 0, 211, 68, 12, 16, 'y', 12, [25, 28, 34]);
+
+    // 6. Dynamic P-15 Forged Connecting Rod (290 mm OAL, 1.50 kg) + Big-End Saddle + Dual 12V 7Ah SLA
+    addCylinder(pendTris, 0, 0, -55, 21.5, 27, 'y', 14, [130, 136, 146]);
+    addBox(pendTris, 0, 0, -162, 26, 20, 180, [118, 124, 134]);
+    addCylinder(pendTris, 0, 0, -284.5, 36, 27, 'y', 18, [110, 118, 128]);
+    addBox(pendTris, 0, 0, -284.5, 84, 27, 18, [105, 112, 122]);
+    addCylinder(pendTris, 0, 0, -284.5, 27.5, 32, 'y', 14, [168, 174, 184]);
+    addBox(pendTris, 0, 0, -243, 166, 160, 8, [90, 98, 108]);
+    addBox(pendTris, -46.5, 0, -192, 65, 151, 94, [38, 44, 52]);
+    addBox(pendTris, 46.5, 0, -192, 65, 151, 94, [38, 44, 52]);
+
+    // 7. Outer 700mm Translucent Polycarbonate Shell
+    addSphere(shellTris, 0, 0, 0, 350, 12, 20, [148, 205, 245], 0.14);
+
+    function rotateY(pt, deg, pivotZ) {
+      const r = (deg * Math.PI) / 180;
+      const c = Math.cos(r), s = Math.sin(r);
+      const x = pt[0], y = pt[1], z = pt[2] - pivotZ;
+      return [x * c + z * s, y, -x * s + z * c + pivotZ];
+    }
+
+    function project(pt) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = pt[0] * cy - pt[1] * sy;
+      const y1 = pt[0] * sy + pt[1] * cy;
+      const z1 = pt[2];
+      const y2 = y1 * cp - z1 * sp;
+      const z2 = y1 * sp + z1 * cp;
+      const d = 1400;
+      const scale = (d / (d - y2)) * zoom;
+      return [canvas.width / 2 + x1 * scale, canvas.height / 2 - z2 * scale, y2];
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const drawList = [];
+      const light = [0.45, -0.55, 0.70];
+      const lLen = Math.hypot(...light);
+      const L = light.map(v => v / lLen);
+
+      function queueTris(tris, rotDeg = 0, isShell = false) {
+        for (const t of tris) {
+          const p0 = rotDeg ? rotateY(t.v[0], rotDeg, -55) : t.v[0];
+          const p1 = rotDeg ? rotateY(t.v[1], rotDeg, -55) : t.v[1];
+          const p2 = rotDeg ? rotateY(t.v[2], rotDeg, -55) : t.v[2];
+
+          const a = project(p0), b = project(p1), c = project(p2);
+          // Screen-space normal / backface cull
+          const cross2d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+          if (!isShell && cross2d > 0) continue;
+
+          // World normal for diffuse lighting
+          const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+          const v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+          const nx = u[1] * v[2] - u[2] * v[1];
+          const ny = u[2] * v[0] - u[0] * v[2];
+          const nz = u[0] * v[1] - u[1] * v[0];
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          const dot = Math.max(0.18, Math.abs(nx * L[0] + ny * L[1] + nz * L[2]) / nLen);
+
+          const depth = (a[2] + b[2] + c[2]) / 3;
+          drawList.push({
+            pts: [a, b, c],
+            depth,
+            r: Math.min(255, Math.round(t.color[0] * (0.35 + 0.72 * dot))),
+            g: Math.min(255, Math.round(t.color[1] * (0.35 + 0.72 * dot))),
+            b: Math.min(255, Math.round(t.color[2] * (0.35 + 0.72 * dot))),
+            alpha: t.alpha
+          });
+        }
+      }
+
+      queueTris(staticTris, 0, false);
+      queueTris(pendTris, pendDeg, false);
+      if (shellMode === 'translucent') queueTris(shellTris, 0, true);
+
+      drawList.sort((a, b) => a.depth - b.depth);
+
+      for (const f of drawList) {
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0][0], f.pts[0][1]);
+        ctx.lineTo(f.pts[1][0], f.pts[1][1]);
+        ctx.lineTo(f.pts[2][0], f.pts[2][1]);
+        ctx.closePath();
+        if (f.alpha < 1) {
+          ctx.fillStyle = `rgba(${f.r},${f.g},${f.b},${f.alpha})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(148,205,245,0.12)`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = `rgb(${f.r},${f.g},${f.b})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${f.r},${f.g},${f.b},0.6)`;
+          ctx.lineWidth = 0.4;
+          ctx.stroke();
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      yaw += (e.clientX - lastX) * 0.01;
+      pitch = Math.max(-1.45, Math.min(1.45, pitch + (e.clientY - lastY) * 0.01));
+      lastX = e.clientX;
+      lastY = e.clientY;
+      render();
+    });
+    canvas.addEventListener('pointerup', () => dragging = false);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom = Math.max(0.22, Math.min(0.85, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+      render();
+    }, { passive: false });
+
+    function setPendulum(deg) {
+      pendDeg = Number(deg);
+      document.getElementById('swing-val').textContent = pendDeg + '°';
+      render();
+    }
+
+    function toggleShell() {
+      shellMode = shellMode === 'translucent' ? 'hidden' : 'translucent';
+      document.getElementById('btn-shell').textContent =
+        shellMode === 'translucent' ? 'Shell: Translucent' : 'Shell: Hidden';
+      render();
+    }
+
+    function resetCamera() {
+      yaw = 0.55;
+      pitch = 0.28;
+      zoom = 0.40;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>

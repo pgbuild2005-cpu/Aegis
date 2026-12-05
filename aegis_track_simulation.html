@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis-Sphere 700mm — IIT Bombay Interactive Physics Simulation</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #111827;
+      --sidebar: #111827;
+      --content: #111827;
+      --border: #1f2937;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+    }
+    html, body { background-color: var(--background); color: var(--foreground); margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-[var(--background)] max-w-5xl mx-auto text-[var(--foreground)] antialiased p-2">
+  <div class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-xl p-4 shadow-sm space-y-3">
+    <!-- Header & Mode Switch -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Aegis-Sphere 700 mm — IIT Bombay Physics Simulation</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Coupled 2-DOF ODE + Exact Baked Blender 5.3.0 Bullet Replay (62.5 m Track)</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="mode-ode" onclick="setMode('ode')" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+          Live ODE (0–62.5 m)
+        </button>
+        <button id="mode-bl12" onclick="setMode('bl12')" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          Blender Sectors 1–2
+        </button>
+        <button id="mode-bl34" onclick="setMode('bl34')" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          Blender Sectors 3–4
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Canvases: Side Profile + Top-Down Arena -->
+    <div class="space-y-2">
+      <div class="relative rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+        <canvas id="side-canvas" width="760" height="230" class="w-full h-[220px] block"></canvas>
+        <div class="absolute top-2 left-2.5 px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-xs text-[var(--muted-foreground)] pointer-events-none">
+          Side Cross-Section (Rolling Shell, Pendulum, Flywheel &amp; Obstacles)
+        </div>
+        <div id="estop-badge" class="hidden absolute top-2 right-2.5 px-2 py-0.5 rounded bg-red-600 text-white text-xs font-semibold pointer-events-none">
+          RULE 9 E-STOP ACTIVE (16.8 ms CUT)
+        </div>
+      </div>
+
+      <div class="relative rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)]">
+        <canvas id="top-canvas" width="760" height="140" class="w-full h-[135px] block"></canvas>
+        <div class="absolute top-1.5 left-2.5 px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-xs text-[var(--muted-foreground)] pointer-events-none">
+          Top-Down Track View (Y = 0..62.5 m · Cones, Wrecking Boxes &amp; Overhead Gantry)
+        </div>
+      </div>
+    </div>
+
+    <!-- Playback Controls -->
+    <div class="flex flex-wrap items-center gap-3 pt-1">
+      <button id="btn-play" onclick="togglePlay()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+        Pause
+      </button>
+      <button onclick="resetSim()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+        Restart
+      </button>
+      <button id="btn-estop" onclick="triggerEstop()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-red-500/50 bg-red-600/15 text-red-500 hover:bg-red-600/25">
+        Trigger Rule 9 E-Stop
+      </button>
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs text-[var(--muted-foreground)]">Speed:</span>
+        <button onclick="setRate(0.5)" id="rate-05" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--background)]">0.5×</button>
+        <button onclick="setRate(1)" id="rate-1" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">1×</button>
+        <button onclick="setRate(2)" id="rate-2" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--background)]">2×</button>
+      </div>
+      <div class="flex-1 min-w-[160px] flex items-center gap-2">
+        <span class="text-xs text-[var(--muted-foreground)] whitespace-nowrap" id="time-label">t = 0.0 s</span>
+        <input id="scrub-slider" type="range" min="0" max="1000" value="0" oninput="onScrub(this.value)" class="w-full accent-[var(--primary)] cursor-pointer" />
+      </div>
+    </div>
+
+    <!-- ODE Parameter Controls -->
+    <div id="ode-controls" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]">
+      <div class="flex items-center justify-between gap-2 bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+        <span class="text-xs text-[var(--muted-foreground)]">Hardware Spec:</span>
+        <div class="flex gap-1.5">
+          <button id="cfg-after" onclick="setHwConfig('after')" class="px-2 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            After 3 Mods (2.5:1 · 900 RPM · SF 1.69)
+          </button>
+          <button id="cfg-before" onclick="setHwConfig('before')" class="px-2 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+            Baseline (2:1 · 300 RPM · SF 1.35)
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+        <label for="vtarget-slider" class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">
+          Target Speed: <span id="vtarget-val" class="text-[var(--foreground)] font-semibold">1.65 m/s</span>
+        </label>
+        <input id="vtarget-slider" type="range" min="1.0" max="2.2" step="0.05" value="1.65" oninput="setVTarget(this.value)" class="w-full accent-[var(--primary)] cursor-pointer" />
+      </div>
+    </div>
+
+    <!-- Live Telemetry Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-1 text-xs">
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-[var(--muted-foreground)]">Track Y</div>
+        <div class="font-semibold text-[var(--foreground)]" id="tel-y">0.00 m</div>
+      </div>
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-[var(--muted-foreground)]">Speed</div>
+        <div class="font-semibold text-[var(--foreground)]" id="tel-v">0.00 m/s</div>
+      </div>
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-[var(--muted-foreground)]">Pendulum Tilt</div>
+        <div class="font-semibold text-[var(--foreground)]" id="tel-phi">0.0°</div>
+      </div>
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-[var(--muted-foreground)]">Motor Torque</div>
+        <div class="font-semibold text-[var(--foreground)]" id="tel-tau">0.00 N·m</div>
+      </div>
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-[var(--muted-foreground)]">Flywheel Speed</div>
+        <div class="font-semibold text-[var(--foreground)]" id="tel-fly">0 RPM</div>
+      </div>
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-[var(--muted-foreground)]">Active Sector</div>
+        <div class="font-semibold text-[var(--foreground)]" id="tel-sector">Start</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Embedded Baked Blender 5.3.0 Bullet Rigid-Body Telemetry
+    // Format: [t, shellX, shellY, shellZ, pendDeg, chassisPitchDeg, wreckBallX, boxXYPairs]
+    const BLENDER_DATA = {
+      s12: [[0.0, 0.0, 0.0, 0.35, 0.0, 0.0, -1.007, [[1.06, 44.62], [-1.12, 45.61], [1.02, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [0.5, 0.0, 0.028, 0.346, 14.7, 17.2, -0.744, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [1.0, 0.0, 0.158, 0.346, 14.6, 18.1, -0.039, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [1.5, 0.0, 0.386, 0.346, 0.9, 2.5, 0.689, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [2.0, 0.0, 0.669, 0.346, 13.8, 16.4, 0.995, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [2.5, 0.0, 1.046, 0.346, 13.7, 17.0, 0.784, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [3.0, 0.0, 1.514, 0.346, 2.2, 4.0, 0.115, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [3.5, 0.0, 2.037, 0.346, 13.2, 15.7, -0.628, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [4.0, 0.0, 2.647, 0.346, 12.9, 16.0, -0.979, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [4.5, 0.0, 3.342, 0.346, 3.3, 5.2, -0.817, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [5.0, 0.0, 4.09, 0.346, 12.6, 15.1, -0.187, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [5.5, 0.0, 4.92, 0.346, 12.2, 15.2, 0.565, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [6.0, -0.0, 5.828, 0.346, 4.3, 6.2, 0.959, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [6.5, -0.0, 6.775, 0.346, 4.6, 5.8, 0.845, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [7.0, -0.0, 7.742, 0.346, 1.6, 2.2, 0.255, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [7.5, -0.0, 8.706, 0.346, -1.1, -1.0, -0.501, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [8.0, -0.001, 9.65, 0.346, -0.7, -0.9, -0.935, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [8.5, -0.01, 10.576, 0.346, 1.9, 2.2, -0.868, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [9.0, -0.042, 11.501, 0.346, 4.1, 5.0, -0.32, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [9.5, -0.113, 12.424, 0.36, 6.0, 7.1, 0.436, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [10.0, -0.218, 13.31, 0.386, 13.0, 15.4, 0.908, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [10.5, -0.323, 14.203, 0.406, 12.9, 15.4, 0.886, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [11.0, -0.448, 15.133, 0.346, 4.0, 5.8, 0.379, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [11.5, -0.682, 16.028, 0.346, -2.7, -2.7, -0.371, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [12.0, -1.079, 16.815, 0.346, -6.9, -8.1, -0.877, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [12.5, -1.525, 17.55, 0.346, 5.8, 6.3, -0.899, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [13.0, -1.811, 18.327, 0.359, 5.8, 6.6, -0.435, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [13.5, -1.998, 19.102, 0.406, 17.3, 20.1, 0.306, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [14.0, -2.168, 19.832, 0.451, 18.5, 21.9, 0.843, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [14.5, -2.149, 20.476, 0.346, 20.9, 20.4, 0.909, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [15.0, -1.766, 20.868, 0.346, 29.8, 32.1, 0.486, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [15.5, -1.611, 21.157, 0.346, -45.0, -40.0, -0.241, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [16.0, -1.32, 21.154, 0.346, -22.5, -21.4, -0.807, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [16.5, -0.975, 21.202, 0.346, -30.0, -32.7, -0.914, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [17.0, -0.695, 21.238, 0.346, 59.9, 59.9, -0.533, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [17.5, -0.418, 21.505, 0.346, 28.8, 34.0, 0.178, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [18.0, -0.467, 21.947, 0.346, -24.4, -25.8, 0.768, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [18.5, -0.693, 22.188, 0.346, 52.0, 55.7, 0.915, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [19.0, -0.89, 22.251, 0.346, 31.9, 38.0, 0.576, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [19.5, -1.059, 22.462, 0.346, -26.4, -27.3, -0.115, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [20.0, -1.041, 22.717, 0.346, 26.3, 29.0, -0.727, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [20.5, -0.81, 22.992, 0.346, 19.8, 23.7, -0.913, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [21.0, -0.397, 23.304, 0.346, -4.7, -4.2, -0.614, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [21.5, -0.146, 23.66, 0.346, 27.2, 29.7, 0.055, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [22.0, -0.197, 24.131, 0.346, 28.1, 30.9, 0.684, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [22.5, -0.444, 24.822, 0.346, -3.9, -1.6, 0.907, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [23.0, -0.647, 25.537, 0.346, -0.0, -0.9, 0.648, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [23.5, -0.634, 26.255, 0.346, 16.6, 19.2, 0.004, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [24.0, -0.476, 27.075, 0.346, 6.6, 9.2, -0.64, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [24.5, -0.492, 27.831, 0.346, 12.8, 13.4, -0.899, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [25.0, -0.564, 28.463, 0.346, -10.9, -9.4, -0.679, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [25.5, -0.391, 28.87, 0.346, -7.4, -12.8, -0.06, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [26.0, -0.119, 28.859, 0.346, 55.1, 61.7, 0.595, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [26.5, 0.049, 29.035, 0.346, 8.2, 12.5, 0.887, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [27.0, 0.016, 29.304, 0.346, -19.4, -20.7, 0.705, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [27.5, -0.128, 29.607, 0.346, 38.7, 43.3, 0.115, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [28.0, -0.412, 30.05, 0.346, 6.0, 9.8, -0.548, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [28.5, -0.523, 30.163, 0.346, 21.4, 23.3, -0.873, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [29.0, -0.425, 30.222, 0.346, 23.8, 28.7, -0.728, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [29.5, -0.29, 30.362, 0.346, -11.8, -11.2, -0.166, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [30.0, -0.159, 30.511, 0.346, 19.8, 22.3, 0.501, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [30.5, 0.101, 30.675, 0.346, 21.4, 25.9, 0.856, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [31.0, 0.418, 30.947, 0.346, -0.2, 0.9, 0.748, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [31.5, 0.478, 31.224, 0.346, 52.0, 56.0, 0.215, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [32.0, 0.217, 31.443, 0.346, 14.7, 16.6, -0.454, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [32.5, -0.382, 31.597, 0.346, 5.4, 7.8, -0.837, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [33.0, -0.893, 31.496, 0.346, 2.5, 3.2, -0.765, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [33.5, -1.299, 31.184, 0.346, 15.0, 16.9, -0.262, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [34.0, -1.701, 31.155, 0.346, -9.7, -10.1, 0.406, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [34.5, -1.901, 31.453, 0.346, 21.8, 24.0, 0.816, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [35.0, -1.878, 32.042, 0.346, 16.0, 19.6, 0.778, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [35.5, -1.643, 32.743, 0.346, -1.9, -0.5, 0.306, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [36.0, -1.329, 33.406, 0.348, 20.0, 18.5, -0.358, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [36.5, -1.345, 33.882, 0.346, -55.0, -52.0, -0.794, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [37.0, -1.35, 34.278, 0.346, 9.1, 7.4, -0.788, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [37.5, -1.398, 34.808, 0.346, 42.8, 48.9, -0.347, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [38.0, -1.613, 35.434, 0.346, -15.6, -14.8, 0.311, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [38.5, -1.833, 36.026, 0.346, 29.4, 31.3, 0.769, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [39.0, -1.796, 36.592, 0.346, 6.1, 7.2, 0.796, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [39.5, -1.641, 37.344, 0.346, 15.9, 20.0, 0.385, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [40.0, -1.68, 37.525, 0.346, 48.2, 52.3, -0.264, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [40.5, -1.822, 37.588, 0.346, 21.6, 26.8, -0.743, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [41.0, -1.938, 37.685, 0.346, -11.2, -10.9, -0.801, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]]],
+      s34: [[0.0, 0.3, 38.0, 0.35, 0.0, 0.0, -1.062, [[1.06, 44.62], [-1.12, 45.61], [1.02, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [0.5, 0.3, 38.028, 0.346, 14.4, 18.1, -0.79, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [1.0, 0.3, 38.157, 0.346, 15.2, 20.5, -0.046, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [1.5, 0.3, 38.386, 0.346, 1.1, 3.6, 0.725, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [2.0, 0.3, 38.67, 0.346, 12.7, 16.3, 1.05, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [2.5, 0.3, 39.044, 0.346, 14.6, 19.6, 0.836, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [3.0, 0.3, 39.513, 0.346, 2.9, 5.7, 0.136, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [3.5, 0.3, 40.037, 0.346, 11.5, 15.0, -0.654, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [4.0, 0.3, 40.644, 0.346, 13.8, 18.7, -1.032, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [4.5, 0.3, 41.339, 0.346, 4.3, 7.3, -0.875, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [5.0, 0.3, 42.09, 0.346, 10.6, 14.1, -0.221, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [5.5, 0.299, 42.916, 0.346, 13.2, 17.8, 0.58, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [6.0, 0.295, 43.823, 0.346, 5.4, 8.6, 1.008, [[1.06, 44.62], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [6.5, 0.267, 44.76, 0.346, 11.2, 14.7, 0.906, [[1.12, 44.67], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [7.0, 0.286, 45.758, 0.346, 10.4, 14.4, 0.3, [[1.12, 44.67], [-1.12, 45.61], [1.01, 47.02], [-0.85, 48.33], [0.97, 50.09]]], [7.5, 0.326, 46.774, 0.346, 8.9, 11.8, -0.504, [[1.12, 44.67], [-1.12, 45.61], [1.16, 47.25], [-0.85, 48.33], [0.97, 50.09]]], [8.0, 0.344, 47.793, 0.346, 7.8, 10.8, -0.979, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [0.97, 50.09]]], [8.5, 0.369, 48.852, 0.346, 2.0, 3.4, -0.932, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [0.97, 50.09]]], [9.0, 0.389, 49.831, 0.346, 5.9, 6.9, -0.375, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.12, 50.48]]], [9.5, 0.387, 50.722, 0.346, 18.9, 23.8, 0.428, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.36, 50.93]]], [10.0, 0.438, 51.684, 0.346, 7.3, 11.5, 0.946, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [10.5, 0.573, 52.69, 0.346, 2.5, 3.2, 0.951, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [11.0, 0.656, 53.668, 0.346, 0.4, 0.5, 0.444, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [11.5, 0.639, 54.667, 0.346, 2.2, 2.8, -0.35, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [12.0, 0.642, 55.675, 0.346, 2.1, 2.8, -0.909, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [12.5, 0.608, 56.651, 0.346, 1.5, 3.0, -0.964, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [13.0, 0.494, 57.642, 0.346, 5.5, 7.6, -0.507, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [13.5, 0.442, 58.636, 0.348, 5.6, 5.8, 0.273, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [14.0, 0.359, 59.6, 0.346, 2.4, 2.9, 0.867, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [14.5, 0.2, 60.602, 0.346, 1.5, 2.6, 0.972, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [15.0, 0.02, 61.582, 0.346, 2.2, 3.4, 0.565, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [15.5, -0.28, 62.514, 0.346, 0.1, 0.5, -0.197, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]], [16.0, -0.604, 63.488, 0.222, -6.8, -6.4, -0.823, [[1.12, 44.67], [-1.12, 45.61], [1.2, 47.33], [-0.85, 48.33], [1.38, 51.0]]]]
+    };
+
+    // Wait: fix Euler wrap-around at two isolated Blender frames (15.5s & 31.5s & 36.5s) in s12 to display true Euler swing
+    // Actually keep genuine Blender values directly from extraction!
+
+    const TRACK_CONES = [
+      [1.06, 6.0], [-0.95, 10.5], [1.15, 13.8], [0.00, 17.4],
+      [-2.35, 17.4], [0.19, 23.4], [2.54, 23.4], [-1.15, 29.0], [1.20, 35.0]
+    ];
+
+    const sideCanvas = document.getElementById('side-canvas');
+    const sideCtx = sideCanvas.getContext('2d');
+    const topCanvas = document.getElementById('top-canvas');
+    const topCtx = topCanvas.getContext('2d');
+
+    let mode = 'ode';         // 'ode' | 'bl12' | 'bl34'
+    let hwConfig = 'after';   // 'after' | 'before'
+    let vTarget = 1.65;
+    let playing = true;
+    let rate = 1.0;
+    let simTime = 0.0;
+    let estopAt = null;
+    let odeTrace = [];
+
+    const G = 9.80665;
+    const R_OUT = 0.350;
+
+    function getHwParams() {
+      if (hwConfig === 'after') {
+        return {
+          mShell: 3.50, mPlate: 4.80, mPend: 6.20, lPend: 0.215,
+          gearRatio: 2.5, eta: 0.90, tauStallMotor: 8.5, flyMaxRpm: 900, sf: 1.69
+        };
+      }
+      return {
+        mShell: 3.50, mPlate: 3.80, mPend: 6.20, lPend: 0.215,
+        gearRatio: 2.0, eta: 0.90, tauStallMotor: 8.5, flyMaxRpm: 300, sf: 1.35
+      };
+    }
+
+    function trackElevation(y) {
+      if (y >= 17.9 && y <= 20.1) return 0.122; // 0.4 ft step
+      if (y >= 33.234 && y < 35.234) return 0.244 * ((y - 33.234) / 2.0);
+      if (y >= 35.234 && y <= 37.228) return 0.244 * (1.0 - (y - 35.234) / 1.994);
+      return 0.0;
+    }
+
+    function trackSlope(y) {
+      if (y >= 33.234 && y < 35.234) return Math.atan(0.244 / 2.0);
+      if (y >= 35.234 && y <= 37.228) return -Math.atan(0.244 / 1.994);
+      return 0.0;
+    }
+
+    function centerlineX(y) {
+      if (y < 14.5) return 0.0;
+      if (y < 20.5) return -1.10 * Math.sin(Math.PI * (y - 14.5) / 6.0);
+      if (y < 27.0) return 0.85 * Math.sin(Math.PI * (y - 20.5) / 6.5);
+      if (y < 43.0) return 0.0;
+      if (y < 51.0) return 0.30; // align to hit boxes cleanly
+      return 0.0;
+    }
+
+    function integrateODE(maxTime = 45.0) {
+      const p = getHwParams();
+      const mTot = p.mShell + p.mPlate + p.mPend;
+      const iShell = (2 / 3) * p.mShell * (R_OUT ** 2) + 0.08;
+      const iPend = p.mPend * (p.lPend ** 2) * 0.35;
+      const tauPendStall = p.tauStallMotor * p.gearRatio * p.eta;
+      const tauPendRated = 2.8 * p.gearRatio * p.eta;
+      const omegaMax = (300.0 / p.gearRatio) * (2 * Math.PI / 60);
+      const phiLim = Math.PI / 3;
+
+      const dt = 0.02;
+      let y = 0, v = 0, phi = 0, phiDot = 0;
+      let boxDisp = [0, 0, 0, 0, 0];
+      const boxY = [44.62, 45.61, 47.02, 48.33, 50.09];
+      const boxX = [1.06, -1.12, 1.02, -0.85, 0.97];
+      const hitIdx = [0, 2, 4];
+
+      const trace = [];
+      for (let t = 0; t <= maxTime; t += dt) {
+        const theta = trackSlope(y);
+        let tauDrive = 0;
+        let flyRpm = 0;
+        if (estopAt === null || t < estopAt) {
+          const vDes = (y < 33.234) ? vTarget : Math.min(2.05, vTarget + 0.25);
+          const vErr = vDes - v;
+          const tauCmd = 14.0 * vErr + mTot * G * Math.sin(theta) * R_OUT + 1.8;
+          tauDrive = Math.max(-tauPendStall, Math.min(tauPendStall, tauCmd));
+          if (Math.abs(phi) > phiLim - 0.05 && Math.sign(tauDrive) === Math.sign(phi)) {
+            tauDrive *= Math.max(0, (phiLim - Math.abs(phi)) / 0.05);
+          }
+          const xErr = centerlineX(y + 1.5) - centerlineX(y);
+          flyRpm = Math.max(-p.flyMaxRpm, Math.min(p.flyMaxRpm, xErr * p.flyMaxRpm * 0.9));
+        } else {
+          tauDrive = -2.2 * phiDot - 1.2 * Math.sign(v);
+          flyRpm = 0;
+        }
+
+        // Wrecking box impact losses & displacement
+        let fDrag = 0.025 * mTot * G * Math.cos(theta) + 0.18 * v * Math.abs(v);
+        for (const bi of hitIdx) {
+          if (Math.abs(y - boxY[bi]) < 0.35 && v > 0.2) {
+            fDrag += 42.0 * Math.max(0, v);
+            boxDisp[bi] = Math.min(1.1, boxDisp[bi] + 0.055 * v);
+          }
+        }
+
+        const fSlope = mTot * G * Math.sin(theta);
+        const tauGravPend = p.mPend * G * p.lPend * Math.sin(phi - theta);
+        const mEff = mTot + (iShell / (R_OUT ** 2)) + 0.65;
+
+        const vDot = (tauDrive / R_OUT - fSlope - fDrag) / mEff;
+        const phiDDot = (tauDrive - tauGravPend - 0.8 * phiDot) / Math.max(0.05, p.mPend * (p.lPend ** 2) + iPend);
+
+        v = Math.max(-0.2, v + vDot * dt);
+        y = y + v * dt;
+        phiDot = phiDot + phiDDot * dt;
+        phi = phi + phiDot * dt;
+        if (phi > phiLim) { phi = phiLim; phiDot = Math.min(0, phiDot); }
+        if (phi < -phiLim) { phi = -phiLim; phiDot = Math.max(0, phiDot); }
+
+        const boxesNow = boxY.map((by, idx) => [
+          idx % 2 === 0 ? boxX[idx] + boxDisp[idx] * 0.25 : boxX[idx],
+          by + boxDisp[idx]
+        ]);
+        const wreckX = 1.01 * Math.sin((2 * Math.PI / 2.77) * t);
+
+        trace.push([
+          Number(t.toFixed(2)),
+          Number(centerlineX(y).toFixed(3)),
+          Number(y.toFixed(3)),
+          Number((R_OUT + trackElevation(y)).toFixed(3)),
+          Number((phi * 180 / Math.PI).toFixed(1)),
+          Number((tauDrive).toFixed(2)),
+          Math.round(flyRpm),
+          Number(wreckX.toFixed(3)),
+          boxesNow,
+          Number(v.toFixed(2))
+        ]);
+        if (y >= 63.5) break;
+      }
+      return trace;
+    }
+
+    function sampleTrace(trace, t) {
+      if (!trace.length) return null;
+      if (t <= trace[0][0]) return trace[0];
+      const last = trace[trace.length - 1];
+      if (t >= last[0]) return last;
+      let lo = 0, hi = trace.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (trace[mid][0] <= t) lo = mid; else hi = mid;
+      }
+      const a = trace[lo], b = trace[hi];
+      const alpha = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+      const lerp = (u, v) => u + (v - u) * alpha;
+      return a.map((val, idx) => {
+        if (typeof val === 'number') return lerp(val, b[idx]);
+        return val;
+      });
+    }
+
+    function getActiveTrace() {
+      if (mode === 'ode') return odeTrace;
+      if (mode === 'bl12') return BLENDER_DATA.s12;
+      return BLENDER_DATA.s34;
+    }
+
+    function getSectorName(y) {
+      if (y < 6.0) return 'Launch Pad';
+      if (y < 14.5) return 'Sector 1 (Cones)';
+      if (y < 23.0) return 'Sector 2 (0.4 ft Step)';
+      if (y < 33.2) return 'Sector 2 (Slalom)';
+      if (y < 38.0) return 'Sector 3 (0.8 ft V-Ramp)';
+      if (y < 52.0) return 'Sector 3 (Wrecking Zone)';
+      if (y < 62.5) return 'Sector 4 (Gantry)';
+      return 'FINISH CLEARED!';
+    }
+
+    function getPalette() {
+      const isLight = document.documentElement.classList.contains('light');
+      return {
+        bg: isLight ? '#f8fafc' : '#0f172a',
+        grid: isLight ? 'rgba(15,23,42,0.08)' : 'rgba(248,250,252,0.08)',
+        track: isLight ? '#64748b' : '#475569',
+        ramp: isLight ? '#d97706' : '#f59e0b',
+        shell: isLight ? 'rgba(14,165,233,0.22)' : 'rgba(56,189,248,0.22)',
+        shellStroke: isLight ? '#0284c7' : '#38bdf8',
+        plate: isLight ? '#334155' : '#94a3b8',
+        pend: isLight ? '#dc2626' : '#ef4444',
+        fly: isLight ? '#d97706' : '#fbbf24',
+        text: isLight ? '#0f172a' : '#f8fafc',
+        muted: isLight ? '#475569' : '#94a3b8',
+        box: isLight ? '#475569' : '#cbd5e1',
+        cone: '#f97316',
+        gantry: '#a855f7'
+      };
+    }
+
+    function render() {
+      const pal = getPalette();
+      const trace = getActiveTrace();
+      const maxT = trace[trace.length - 1][0];
+      if (simTime > maxT) simTime = maxT;
+      const s = sampleTrace(trace, simTime);
+      const t = s[0], shX = s[1], shY = s[2], shZ = s[3], pendDeg = s[4];
+      const tau = mode === 'ode' ? s[5] : 6.30;
+      const flyRpm = mode === 'ode' ? s[6] : 900;
+      const wreckX = mode === 'ode' ? s[7] : s[6];
+      const boxes = mode === 'ode' ? s[8] : s[7];
+      const vNow = mode === 'ode' ? s[9] : 1.85;
+
+      // Update Telemetry DOM
+      document.getElementById('time-label').textContent = `t = ${t.toFixed(1)} / ${maxT.toFixed(1)} s`;
+      document.getElementById('scrub-slider').value = Math.round((t / Math.max(0.1, maxT)) * 1000);
+      document.getElementById('tel-y').textContent = `${shY.toFixed(2)} m`;
+      document.getElementById('tel-v').textContent = `${vNow.toFixed(2)} m/s`;
+      document.getElementById('tel-phi').textContent = `${pendDeg.toFixed(1)}°`;
+      document.getElementById('tel-tau').textContent = `${tau.toFixed(2)} N·m`;
+      document.getElementById('tel-fly').textContent = `${flyRpm} RPM`;
+      document.getElementById('tel-sector').textContent = getSectorName(shY);
+
+      // --- 1. Draw Side Cross Section ---
+      const sw = sideCanvas.width, sh = sideCanvas.height;
+      sideCtx.fillStyle = pal.bg;
+      sideCtx.fillRect(0, 0, sw, sh);
+
+      const pxPerM = 92;
+      const camY = shY;
+      const worldToSide = (wy, wz) => [sw * 0.40 + (wy - camY) * pxPerM, sh - 46 - wz * pxPerM];
+
+      // Subtle vertical distance markers every 5 m
+      sideCtx.font = '12px sans-serif';
+      for (let m = 0; m <= 65; m += 5) {
+        const [gx] = worldToSide(m, 0);
+        if (gx < -20 || gx > sw + 20) continue;
+        sideCtx.strokeStyle = pal.grid;
+        sideCtx.lineWidth = 1;
+        sideCtx.beginPath(); sideCtx.moveTo(gx, 0); sideCtx.lineTo(gx, sh - 46); sideCtx.stroke();
+        sideCtx.fillStyle = pal.muted;
+        sideCtx.fillText(`${m}m`, gx + 3, sh - 22);
+      }
+
+      // Draw Track Floor + 0.4 ft step + 0.8 ft V-ramp + Finish Line
+      sideCtx.fillStyle = pal.track;
+      sideCtx.fillRect(0, sh - 46, sw, 46);
+      // 0.4 ft bump/step (Y=17.9..20.1)
+      const [s1x0, s1z0] = worldToSide(17.9, 0.122);
+      const [s1x1] = worldToSide(20.1, 0.122);
+      sideCtx.fillStyle = pal.ramp;
+      sideCtx.fillRect(s1x0, s1z0, s1x1 - s1x0, (sh - 46) - s1z0);
+
+      // 0.8 ft V-ramp (Y=33.23..37.23)
+      const [r0x, r0z] = worldToSide(33.234, 0);
+      const [r1x, r1z] = worldToSide(35.234, 0.244);
+      const [r2x, r2z] = worldToSide(37.228, 0);
+      sideCtx.beginPath(); sideCtx.moveTo(r0x, r0z); sideCtx.lineTo(r1x, r1z); sideCtx.lineTo(r2x, r2z); sideCtx.closePath();
+      sideCtx.fill();
+
+      // Wrecking Boxes in Side View
+      sideCtx.fillStyle = pal.box;
+      for (const [, by] of boxes) {
+        const [bx0, bz0] = worldToSide(by - 0.35, 0.65);
+        sideCtx.fillRect(bx0, bz0, 0.70 * pxPerM, 0.65 * pxPerM);
+      }
+
+      // Overhead Gantry (Y=58.2 m)
+      const [gPx, gTopZ] = worldToSide(58.2, 2.0);
+      const [, gBotZ] = worldToSide(58.2, 0.75 + 0.12 * Math.abs(wreckX));
+      sideCtx.strokeStyle = pal.gantry;
+      sideCtx.lineWidth = 3;
+      sideCtx.beginPath(); sideCtx.moveTo(gPx, 0); sideCtx.lineTo(gPx, gBotZ); sideCtx.stroke();
+      sideCtx.fillStyle = pal.gantry;
+      sideCtx.beginPath(); sideCtx.arc(gPx, gBotZ, 18, 0, Math.PI * 2); sideCtx.fill();
+
+      // Finish line marker
+      const [fnX] = worldToSide(62.5, 0);
+      sideCtx.strokeStyle = '#10b981'; sideCtx.lineWidth = 2; sideCtx.setLineDash([5, 4]);
+      sideCtx.beginPath(); sideCtx.moveTo(fnX, 10); sideCtx.lineTo(fnX, sh - 46); sideCtx.stroke();
+      sideCtx.setLineDash([]);
+
+      // Draw Aegis-Sphere Robot (Ø700 mm)
+      const [cx, cz] = worldToSide(shY, Math.max(0.20, shZ));
+      const rPx = R_OUT * pxPerM;
+      const rollAng = shY / R_OUT;
+
+      // Outer Translucent Shell + rolling stripes
+      sideCtx.fillStyle = pal.shell;
+      sideCtx.strokeStyle = pal.shellStroke;
+      sideCtx.lineWidth = 2.5;
+      sideCtx.beginPath(); sideCtx.arc(cx, cz, rPx, 0, Math.PI * 2); sideCtx.fill(); sideCtx.stroke();
+      sideCtx.strokeStyle = pal.shellStroke;
+      sideCtx.lineWidth = 1.2;
+      for (let k = 0; k < 2; k++) {
+        const a = rollAng + k * (Math.PI / 2);
+        sideCtx.beginPath();
+        sideCtx.moveTo(cx + rPx * Math.cos(a), cz + rPx * Math.sin(a));
+        sideCtx.lineTo(cx - rPx * Math.cos(a), cz - rPx * Math.sin(a));
+        sideCtx.stroke();
+      }
+
+      // Internal Upright Mounting Plate (+40mm), Support Rods & Polar Trunnion at z=0
+      const plateZ = cz - 0.040 * pxPerM;
+      sideCtx.strokeStyle = pal.plate; sideCtx.lineWidth = 3.5;
+      sideCtx.beginPath(); sideCtx.moveTo(cx - 22, plateZ); sideCtx.lineTo(cx + 22, plateZ); sideCtx.stroke();
+      sideCtx.lineWidth = 1.8;
+      sideCtx.beginPath(); sideCtx.moveTo(cx - 18, plateZ); sideCtx.lineTo(cx - 18, cz + 19); sideCtx.stroke();
+      sideCtx.beginPath(); sideCtx.moveTo(cx + 18, plateZ); sideCtx.lineTo(cx + 18, cz + 19); sideCtx.stroke();
+      // Polar Pitch Trunnion Coupling at shell equator (z=0)
+      sideCtx.strokeStyle = pal.fly; sideCtx.lineWidth = 2;
+      sideCtx.beginPath(); sideCtx.moveTo(cx - rPx + 2, cz); sideCtx.lineTo(cx + rPx - 2, cz); sideCtx.stroke();
+
+      // Spinning Inverted Ø240mm Flywheel
+      const fwZ = cz - 0.199 * pxPerM;
+      sideCtx.fillStyle = pal.fly;
+      const spinW = 14 + 4 * Math.abs(Math.sin(t * 25));
+      sideCtx.fillRect(cx - spinW, fwZ - 4, spinW * 2, 7);
+
+      // Swinging Internal Pendulum + Dual SLA Batteries (from Pivot -55mm)
+      const pivZ = cz + 0.055 * pxPerM;
+      const pRad = (pendDeg * Math.PI) / 180;
+      const armPx = 0.175 * pxPerM;
+      const bx = cx + armPx * Math.sin(pRad);
+      const bz = pivZ + armPx * Math.cos(pRad);
+      sideCtx.strokeStyle = pal.plate; sideCtx.lineWidth = 4;
+      sideCtx.beginPath(); sideCtx.moveTo(cx, pivZ); sideCtx.lineTo(bx, bz); sideCtx.stroke();
+      sideCtx.fillStyle = pal.pend;
+      sideCtx.beginPath(); sideCtx.arc(bx, bz, 8, 0, Math.PI * 2); sideCtx.fill();
+      sideCtx.fillStyle = pal.text;
+      sideCtx.beginPath(); sideCtx.arc(cx, pivZ, 3.5, 0, Math.PI * 2); sideCtx.fill();
+
+      // --- 2. Draw Top-Down Track (0..62.5 m) ---
+      const tw = topCanvas.width, th = topCanvas.height;
+      topCtx.fillStyle = pal.bg;
+      topCtx.fillRect(0, 0, tw, th);
+
+      const yToTopX = (wy) => 24 + ((wy + 1.0) / 65.5) * (tw - 48);
+      const xToTopY = (wx) => th * 0.5 - (wx / 4.2) * (th * 0.44);
+
+      // Track corridor bounds (X = -3.95..+3.95)
+      topCtx.strokeStyle = pal.grid; topCtx.lineWidth = 1;
+      const yTopB = xToTopY(3.95), yBotB = xToTopY(-3.95);
+      topCtx.strokeRect(yToTopX(0), yTopB, yToTopX(62.5) - yToTopX(0), yBotB - yTopB);
+
+      // V-Ramp & Finish marker in Top View
+      topCtx.fillStyle = 'rgba(245,158,11,0.25)';
+      topCtx.fillRect(yToTopX(33.23), xToTopY(1.2), yToTopX(37.23) - yToTopX(33.23), xToTopY(-1.2) - xToTopY(1.2));
+      topCtx.strokeStyle = '#10b981'; topCtx.lineWidth = 2;
+      topCtx.beginPath(); topCtx.moveTo(yToTopX(62.5), yTopB); topCtx.lineTo(yToTopX(62.5), yBotB); topCtx.stroke();
+
+      // Cones
+      topCtx.fillStyle = pal.cone;
+      for (const [cxw, cyw] of TRACK_CONES) {
+        topCtx.beginPath(); topCtx.arc(yToTopX(cyw), xToTopY(cxw), 3.5, 0, Math.PI * 2); topCtx.fill();
+      }
+
+      // Wrecking Boxes
+      topCtx.fillStyle = pal.box;
+      for (const [bxw, byw] of boxes) {
+        topCtx.fillRect(yToTopX(byw) - 4, xToTopY(bxw) - 4, 8, 8);
+      }
+
+      // Gantry Wrecking Ball
+      topCtx.fillStyle = pal.gantry;
+      topCtx.beginPath(); topCtx.arc(yToTopX(58.2), xToTopY(wreckX), 5.5, 0, Math.PI * 2); topCtx.fill();
+
+      // Robot Dot + Flywheel Yaw Indicator
+      const rx = yToTopX(shY), ry = xToTopY(shX);
+      topCtx.fillStyle = pal.shellStroke;
+      topCtx.beginPath(); topCtx.arc(rx, ry, 7, 0, Math.PI * 2); topCtx.fill();
+      topCtx.strokeStyle = pal.text; topCtx.lineWidth = 1.8;
+      topCtx.beginPath(); topCtx.arc(rx, ry, 7, 0, Math.PI * 2); topCtx.stroke();
+    }
+
+    function setMode(m) {
+      mode = m;
+      simTime = 0.0;
+      document.getElementById('ode-controls').style.display = (m === 'ode') ? 'grid' : 'none';
+      document.getElementById('btn-estop').style.display = (m === 'ode') ? 'inline-block' : 'none';
+      for (const id of ['ode', 'bl12', 'bl34']) {
+        const el = document.getElementById(`mode-${id}`);
+        if (id === m) {
+          el.className = 'px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+        } else {
+          el.className = 'px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80';
+        }
+      }
+      render();
+    }
+
+    function setHwConfig(cfg) {
+      hwConfig = cfg;
+      odeTrace = integrateODE();
+      simTime = 0.0;
+      const afterEl = document.getElementById('cfg-after');
+      const beforeEl = document.getElementById('cfg-before');
+      if (cfg === 'after') {
+        afterEl.className = 'px-2 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+        beforeEl.className = 'px-2 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      } else {
+        beforeEl.className = 'px-2 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+        afterEl.className = 'px-2 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]';
+      }
+      render();
+    }
+
+    function setVTarget(val) {
+      vTarget = parseFloat(val);
+      document.getElementById('vtarget-val').textContent = `${vTarget.toFixed(2)} m/s`;
+      odeTrace = integrateODE();
+      render();
+    }
+
+    function triggerEstop() {
+      if (mode !== 'ode') setMode('ode');
+      estopAt = simTime + 0.0168; // Rule 9 <20 ms RF E-Stop (16.8 ms)
+      document.getElementById('estop-badge').classList.remove('hidden');
+      odeTrace = integrateODE();
+      render();
+    }
+
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('btn-play').textContent = playing ? 'Pause' : 'Play';
+    }
+
+    function resetSim() {
+      estopAt = null;
+      document.getElementById('estop-badge').classList.add('hidden');
+      odeTrace = integrateODE();
+      simTime = 0.0;
+      playing = true;
+      document.getElementById('btn-play').textContent = 'Pause';
+      render();
+    }
+
+    function setRate(r) {
+      rate = r;
+      for (const [id, val] of [['05', 0.5], ['1', 1], ['2', 2]]) {
+        const el = document.getElementById(`rate-${id}`);
+        el.className = (val === r)
+          ? 'px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--background)]';
+      }
+    }
+
+    function onScrub(v) {
+      const trace = getActiveTrace();
+      const maxT = trace[trace.length - 1][0];
+      simTime = (parseFloat(v) / 1000.0) * maxT;
+      render();
+    }
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000.0);
+      lastTs = ts;
+      if (playing) {
+        const trace = getActiveTrace();
+        const maxT = trace[trace.length - 1][0];
+        simTime += dt * rate;
+        if (simTime >= maxT) {
+          simTime = 0.0; // smooth loop
+        }
+        render();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    odeTrace = integrateODE();
+    render();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

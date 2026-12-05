@@ -1,0 +1,131 @@
+{
+  "document": "Aegis 700 Configuration B-R - Corrected Parameters",
+  "source": "Aegis700_Design_Report.pdf + Correction Analysis",
+  "date": "2026-12-03",
+  "description": "All corrections C1-C5 applied to simulation parameters",
+  
+  "mass_properties": {
+    "M_total_kg": 25.49,
+    "M_shell_group_kg": 8.468,
+    "M_frame_kg": 9.569,
+    "M_pendulum_group_kg": 7.452,
+    "M_internal_unit_kg": 17.020,
+    "Li_m": 0.0796,
+    "Li_mm": 79.6,
+    "I_shell_kgm2": 0.629,
+    "I_internal_kgm2": 0.752,
+    "I_body_yaw_kgm2": 0.980
+  },
+  
+  "drive_train": {
+    "gear_ratio": 2.5,
+    "gear_efficiency": 0.92,
+    "motor_stall_torque_Nm": 6.0,
+    "motor_no_load_rpm": 110,
+    "motor_Kt_Nm_per_A": 0.667,
+    "motor_Ra_ohm": 1.33,
+    "motor_stall_current_A": 9.0,
+    "current_limit_percent": 85,
+    "current_limit_A": 7.65,
+    "shell_side_stall_torque_Nm": 13.8,
+    "shell_side_rated_torque_Nm": 6.0,
+    "face_width_mm": 12,
+    "gear_contact_FOS_at_stall": 1.15,
+    "gear_contact_FOS_at_rated": 2.35
+  },
+  
+  "reaction_wheel": {
+    "diameter_mm": 240,
+    "motor_stall_torque_Nm": 1.8,
+    "motor_no_load_rpm": 300,
+    "step_up_ratio": 3.0,
+    "wheel_stall_torque_Nm": 5.4,
+    "max_speed_rpm": 900,
+    "I_wheel_kgm2": 0.0227,
+    "drilling_friction_Nm": 0.16,
+    "yaw_authority_rad_per_s2": 0.40
+  },
+  
+  "battery": {
+    "type": "SLA 12V 7.2Ah",
+    "quantity": 2,
+    "configuration": "parallel",
+    "pack_voltage_V": 12.4,
+    "capacity_Ah": 14.4,
+    "energy_Wh": 172.8,
+    "internal_resistance_mOhm": 12.5,
+    "peak_current_A": 17.8,
+    "voltage_sag_V": 0.2,
+    "runs_per_charge": 36,
+    "DoD_percent": 50
+  },
+  
+  "controller": {
+    "control_frequency_Hz": 1000,
+    "planner_frequency_Hz": 20,
+    "Kp_Nm_per_rad": 120,
+    "Kd_Nm_s_per_rad": 25,
+    "Kv_rad_s_per_m": 0.9,
+    "Ki_rad_per_m": 0.3,
+    "torque_rate_limit_Nm_per_ms": 0.5,
+    "swing_limit_deg": 80,
+    "heading_gain_s_inv": 2.0,
+    "yaw_rate_gain_s_inv": 5.0,
+    "lookahead_m": "0.6 + 0.6*u"
+  },
+  
+  "track": {
+    "total_length_m": 62.5,
+    "finish_line_m": 62.1,
+    "ramps": [
+      {"name": "0.2 ft", "location_m": "12.1-14.1", "slope_deg": 1.72, "rise_m": 0.060},
+      {"name": "0.4 ft", "location_m": "18.2-20.2", "slope_deg": 3.49, "rise_m": 0.122},
+      {"name": "0.8 ft", "location_m": "23.7-25.7", "slope_deg": 6.96, "rise_m": 0.244}
+    ],
+    "seesaw": {"location_m": "33.3-37.2", "slope_deg": 7.35, "rise_m": 0.511},
+    "carton_boxes": {"location_m": "44.2-51.5", "count": 5, "mass_kg": 3},
+    "pendulum_gate": {"location_m": 58.2, "drum_diameter_m": 1.08, "arm_length_m": 1.90, "bob_mass_kg": 5.5}
+  },
+  
+  "simulation_results": {
+    "finish_time_s": 88.7,
+    "path_length_m": 64.6,
+    "avg_speed_mps": 0.72,
+    "peak_speed_mps": 1.98,
+    "peak_pendulum_deg": 68,
+    "energy_per_run_Wh": 1.59,
+    "energy_per_run_kJ": 5.74,
+    "peak_battery_current_A": 17.8,
+    "runs_per_charge": 36,
+    "gradeability_deg": 8.7,
+    "status": "COMPLETES COURSE"
+  },
+  
+  "corrections_applied": {
+    "C1_firmware_current_limit": {
+      "description": "Limit motor current to 85% of stall (7.65 A)",
+      "effect": "Gear contact FOS improves from 0.97 to 1.15",
+      "status": "APPLIED"
+    },
+    "C2_gear_face_width_12mm": {
+      "description": "14T/20T gears face width increased from 10mm to 12mm",
+      "effect": "Contact FOS at stall: 0.97 -> 1.15",
+      "status": "APPLIED"
+    },
+    "C3_idler_shaft_d12": {
+      "description": "Idler shaft upgraded from Ø8mm to Ø12mm",
+      "effect": "ASME B106.1M compliance: FOS 3.0 on required size",
+      "status": "APPLIED"
+    },
+    "C4_equatorial_washers": {
+      "description": "Metal washers/bonded inserts under M4 screws",
+      "effect": "Shell bearing FOS: 3.2 -> 9.5",
+      "status": "APPLIED"
+    },
+    "C5_battery_voltage_sag": {
+      "description": "24V series configuration recommended (not yet implemented)",
+      "effect": "Halves current, 4x less copper loss",
+      "status": "PENDING - decision required"
+    }
+  }
+}

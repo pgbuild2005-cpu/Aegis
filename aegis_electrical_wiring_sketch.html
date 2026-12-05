@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis-Sphere (Config B-R) — Electrical Wiring Schematic Sketch</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #263248;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #082f49;
+    }
+    html, body { background: var(--background); margin: 0; }
+    .dimmed { opacity: 0.16; transition: opacity 0.18s ease; }
+    .active-net { opacity: 1; transition: opacity 0.18s ease; }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-2">
+  <div class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-xl p-4 shadow-sm max-w-[1060px] mx-auto">
+
+    <!-- Header & Interactive Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Aegis-Sphere (Ø700 mm · Config B-R) — Master Electrical Wiring Sketch</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Complete pin-to-pin wiring across PCB-A (Power/E-Stop), PCB-B (Dual BTS7960), PCB-C (ESP32 + MPU6050) &amp; PCB-D (Pi 3B+ + USB Cam)</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-volt" onclick="toggleVoltMode()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+          Mode: 12.4V Parallel (Config B-R)
+        </button>
+      </div>
+    </div>
+
+    <!-- Net Layer Filter Buttons -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="setFilter('all')" id="flt-all" class="px-2.5 py-1 text-xs font-semibold rounded-md border border-[var(--primary)] bg-[var(--background)] text-[var(--foreground)]">
+          All Circuits
+        </button>
+        <button onclick="setFilter('pwr')" id="flt-pwr" class="px-2.5 py-1 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          Main Power &amp; E-Stop (10 AWG)
+        </button>
+        <button onclick="setFilter('logic')" id="flt-logic" class="px-2.5 py-1 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          5V / 3.3V Logic Rails
+        </button>
+        <button onclick="setFilter('ctrl')" id="flt-ctrl" class="px-2.5 py-1 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          PWM / I2C / UART / Sense (22 AWG)
+        </button>
+        <button onclick="setFilter('mot')" id="flt-mot" class="px-2.5 py-1 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80">
+          Motor Outputs &amp; Shunts
+        </button>
+      </div>
+      <span id="volt-note" class="text-xs text-[var(--muted-foreground)] font-medium">
+        Fuse F1: 20A · Peak Draw: 17.8A · E-Stop Cut: 16.8 ms
+      </span>
+    </div>
+
+    <!-- SVG Schematic Viewport -->
+    <div class="mt-2.5 rounded-lg border border-[var(--border)] bg-slate-950 overflow-x-auto p-1">
+      <svg id="wiring-svg" viewBox="0 0 1160 760" class="w-full min-w-[780px] h-auto block select-none" xmlns="http://www.w3.org/2000/svg" style="font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;">
+        <defs>
+          <marker id="mRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#ef4444"/>
+          </marker>
+          <marker id="mOrg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#f97316"/>
+          </marker>
+          <marker id="mGrn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#22c55e"/>
+          </marker>
+          <marker id="mCyn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#38bdf8"/>
+          </marker>
+          <marker id="mYel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#eab308"/>
+          </marker>
+        </defs>
+
+        <!-- Background Module Enclosures (4 PCBs + Off-Board Hardware) -->
+        <!-- PCB-A -->
+        <rect x="18" y="38" width="272" height="642" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="6,3"/>
+        <text x="28" y="55" font-size="11" font-weight="700" fill="#94a3b8">PCB-A · POWER DISTRIBUTION &amp; E-STOP</text>
+
+        <!-- PCB-D (Pi + Cam) -->
+        <rect x="334" y="38" width="352" height="236" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="6,3"/>
+        <text x="344" y="55" font-size="11" font-weight="700" fill="#86efac">PCB-D · RASPBERRY PI 3B+ CARRIER &amp; VISION</text>
+
+        <!-- PCB-C (ESP32 + IMU + Level Shifter) -->
+        <rect x="334" y="294" width="352" height="386" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="6,3"/>
+        <text x="344" y="311" font-size="11" font-weight="700" fill="#93c5fd">PCB-C · CONTROLLER MAIN (ESP32 + MPU6050)</text>
+
+        <!-- PCB-B (Motor Drivers + Motors) -->
+        <rect x="734" y="38" width="408" height="642" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="6,3"/>
+        <text x="744" y="55" font-size="11" font-weight="700" fill="#7dd3fc">PCB-B · DUAL H-BRIDGE DRIVERS &amp; ACTUATORS</text>
+
+        <!-- ======================= COMPONENT BLOCKS ======================= -->
+
+        <!-- BATT1 & BATT2 -->
+        <g id="blk-batt" class="net-pwr">
+          <rect x="32" y="72" width="114" height="74" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="1.6"/>
+          <text x="89" y="91" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8fafc">BATT1 (SLA)</text>
+          <text x="89" y="106" text-anchor="middle" font-size="10.5" fill="#cbd5e1">12V 7.2Ah</text>
+          <text x="89" y="121" text-anchor="middle" font-size="10" fill="#fca5a5">XT60 J1 (+ / −)</text>
+          <text x="89" y="136" text-anchor="middle" font-size="9.5" fill="#94a3b8">Lowered Cradle −X</text>
+
+          <rect x="162" y="72" width="114" height="74" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="1.6"/>
+          <text x="219" y="91" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8fafc">BATT2 (SLA)</text>
+          <text x="219" y="106" text-anchor="middle" font-size="10.5" fill="#cbd5e1">12V 7.2Ah</text>
+          <text x="219" y="121" text-anchor="middle" font-size="10" fill="#fca5a5">XT60 J2 (+ / −)</text>
+          <text x="219" y="136" text-anchor="middle" font-size="9.5" fill="#94a3b8">Lowered Cradle +X</text>
+        </g>
+
+        <!-- Fuse F1 + Bulk Caps C1, C2 -->
+        <g id="blk-fuse" class="net-pwr">
+          <rect x="36" y="176" width="120" height="62" rx="5" fill="#450a0a" stroke="#f87171" stroke-width="1.6"/>
+          <text x="96" y="195" text-anchor="middle" font-size="11" font-weight="700" fill="#fecaca">F1 MAIN FUSE</text>
+          <text id="lbl-fuse" x="96" y="211" text-anchor="middle" font-size="10.5" fill="#ffffff">20A Inline Blade</text>
+          <text x="96" y="226" text-anchor="middle" font-size="9.5" fill="#fca5a5">Pin 1 → Pin 2 (N$3)</text>
+
+          <rect x="172" y="176" width="102" height="62" rx="5" fill="#1e293b" stroke="#64748b"/>
+          <text x="223" y="195" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e2e8f0">C1, C2 Bulk</text>
+          <text x="223" y="211" text-anchor="middle" font-size="10" fill="#cbd5e1">2× 470µF 25V+</text>
+          <text x="223" y="226" text-anchor="middle" font-size="9.5" fill="#94a3b8">N$1 (+) to GND</text>
+        </g>
+
+        <!-- Rule 9 RF E-Stop Relay K1 + D1 -->
+        <g id="blk-estop" class="net-pwr">
+          <rect x="34" y="264" width="242" height="122" rx="6" fill="#3b0712" stroke="#ef4444" stroke-width="2"/>
+          <text x="155" y="283" text-anchor="middle" font-size="11.2" font-weight="700" fill="#fecaca">K1 · RULE 9 RF E-STOP MODULE</text>
+          <text x="155" y="299" text-anchor="middle" font-size="9.4" fill="#fda4af">433 MHz RX + Whip · 30A Relay (16.8 ms Cut)</text>
+          <text x="48" y="320" font-size="9.8" fill="#fde047">Pin 30: Fused IN (N$3)</text>
+          <text x="48" y="336" font-size="9.8" fill="#86efac">Pin 87: Switched OUT → J3 (N$4)</text>
+          <text x="48" y="352" font-size="9.8" fill="#cbd5e1">Pin 85/86: Coil + D1 (1N5402 Flyback)</text>
+          <text x="48" y="370" font-size="9.8" font-weight="600" fill="#fca5a5">Aux Sense → CA6 (22AWG) → GPIO27</text>
+        </g>
+
+        <!-- 433MHz TX External Badge -->
+        <g id="blk-rftx" class="net-pwr">
+          <rect x="34" y="408" width="112" height="58" rx="5" fill="#450a0a" stroke="#f87171" stroke-dasharray="4,2"/>
+          <text x="90" y="427" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fecaca">Judge RF TX</text>
+          <text x="90" y="443" text-anchor="middle" font-size="10" fill="#fda4af">433 MHz Wireless</text>
+          <text x="90" y="457" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Kill Button Trigger</text>
+        </g>
+
+        <!-- Buck Converter U1 + C3 -->
+        <g id="blk-buck" class="net-logic">
+          <rect x="160" y="408" width="118" height="122" rx="6" fill="#1e293b" stroke="#f97316" stroke-width="1.8"/>
+          <text x="219" y="428" text-anchor="middle" font-size="11" font-weight="700" fill="#fdba74">U1 · 5V BUCK</text>
+          <text id="lbl-buck" x="219" y="444" text-anchor="middle" font-size="10" fill="#fed7aa">MP1584 (12V→5V)</text>
+          <text x="219" y="460" text-anchor="middle" font-size="10" fill="#cbd5e1">3.0A (≥6.5W Rail)</text>
+          <text x="219" y="478" text-anchor="middle" font-size="9.5" fill="#fca5a5">VIN taps Pre-K1 Bus</text>
+          <text x="219" y="494" text-anchor="middle" font-size="9.5" fill="#fdba74">+ C3 (100µF 10V)</text>
+          <text x="219" y="514" text-anchor="middle" font-size="10" font-weight="700" fill="#fb923c">J4: 5.0V + GND (CA2)</text>
+        </g>
+
+        <!-- Pre-Relay Unswitched Note -->
+        <g class="net-pwr">
+          <rect x="34" y="484" width="112" height="58" rx="5" fill="#172554" stroke="#60a5fa"/>
+          <text x="90" y="502" text-anchor="middle" font-size="10" font-weight="700" fill="#bfdbfe">Logic Stays Alive</text>
+          <text x="90" y="517" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Buck taps before K1</text>
+          <text x="90" y="531" text-anchor="middle" font-size="9.5" fill="#93c5fd">Logs post-kill state</text>
+        </g>
+
+        <!-- PCB-D: Raspberry Pi 3B+ + USB WideAngle Camera -->
+        <g id="blk-pi" class="net-ctrl">
+          <rect x="346" y="68" width="176" height="190" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.8"/>
+          <text x="434" y="88" text-anchor="middle" font-size="11.2" font-weight="700" fill="#86efac">RASPBERRY PI 3B+</text>
+          <text x="434" y="103" text-anchor="middle" font-size="9.6" fill="#bbf7d0">20 Hz Vision &amp; Route Planner</text>
+          <text x="356" y="126" font-size="9.5" fill="#fdba74">Pins 2, 4 (J3): 5.0V In (+100µF)</text>
+          <text x="356" y="144" font-size="9.5" fill="#cbd5e1">Pins 6, 9, 14, 20: Common GND</text>
+          <text x="356" y="166" font-size="9.5" fill="#86efac">Pin 8 (GPIO14 TX) → J4(1) UART</text>
+          <text x="356" y="184" font-size="9.5" fill="#86efac">Pin 10 (GPIO15 RX) ← J4(2) UART</text>
+          <text x="356" y="210" font-size="9.5" fill="#7dd3fc">USB J2 + U1 ESD Array</text>
+          <text x="356" y="240" font-size="9.5" fill="#fde047">Outputs: u_cmd &amp; Δψ @ 20 Hz</text>
+
+          <!-- USB Camera -->
+          <rect x="558" y="78" width="118" height="170" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+          <text x="617" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#7dd3fc">USB WIDE-ANGLE</text>
+          <text x="617" y="117" text-anchor="middle" font-size="11" font-weight="700" fill="#7dd3fc">CAMERA</text>
+          <text x="617" y="138" text-anchor="middle" font-size="10" fill="#cbd5e1">UVC USB 2.0 Type-A</text>
+          <text x="617" y="156" text-anchor="middle" font-size="10" fill="#bae6fd">≥110° FOV · 30 fps</text>
+          <text x="617" y="180" text-anchor="middle" font-size="9.5" fill="#fde047">Look-ahead through</text>
+          <text x="617" y="194" text-anchor="middle" font-size="9.5" fill="#fde047">clear Ø700 PC Shell</text>
+          <text x="617" y="220" text-anchor="middle" font-size="9.5" fill="#fca5a5">Face lens +X (Roll)</text>
+        </g>
+
+        <!-- TXS0108E Level Shifter -->
+        <g id="blk-lvl" class="net-logic">
+          <rect x="346" y="324" width="150" height="94" rx="6" fill="#422006" stroke="#eab308" stroke-width="1.6"/>
+          <text x="421" y="343" text-anchor="middle" font-size="11" font-weight="700" fill="#fde047">U3 · TXS0108E</text>
+          <text x="421" y="359" text-anchor="middle" font-size="9.6" fill="#fef08a">8-Ch Bidirectional Shifter</text>
+          <text x="356" y="378" font-size="9.5" fill="#fdba74">VCCB = 5.0V (Pi Side)</text>
+          <text x="356" y="394" font-size="9.5" fill="#fde047">VCCA = 3.3V (ESP32 Side)</text>
+          <text x="356" y="410" font-size="9.5" fill="#86efac">A1/B1 ↔ TX/RX UART (CA4)</text>
+        </g>
+
+        <!-- MPU6050 IMU + I2C Pullups -->
+        <g id="blk-imu" class="net-ctrl">
+          <rect x="514" y="324" width="162" height="94" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="1.6"/>
+          <text x="595" y="343" text-anchor="middle" font-size="11" font-weight="700" fill="#e9d5ff">U2 · MPU6050 IMU</text>
+          <text x="595" y="359" text-anchor="middle" font-size="9.6" fill="#d8b4fe">6-Axis Gyro + Accel (0x68)</text>
+          <text x="524" y="378" font-size="9.3" fill="#fde047">VCC: 3.3V + GND (CA5 JST-PH)</text>
+          <text x="524" y="394" font-size="9.3" fill="#86efac">GPIO21 SDA | GPIO22 SCL</text>
+          <text x="524" y="410" font-size="9.3" fill="#cbd5e1">R1-R4: 4.7kΩ I2C Pull-Ups</text>
+        </g>
+
+        <!-- ESP32-WROOM-32 -->
+        <g id="blk-esp" class="net-ctrl">
+          <rect x="346" y="442" width="330" height="224" rx="6" fill="#172554" stroke="#3b82f6" stroke-width="2"/>
+          <text x="511" y="462" text-anchor="middle" font-size="11.5" font-weight="700" fill="#93c5fd">U1 · ESP32-WROOM-32 (1 kHz Torque Loops)</text>
+          <text x="511" y="478" text-anchor="middle" font-size="9.6" fill="#bfdbfe">3.3V Logic · EN←10kΩ R5 · C7 10µF + C1-C6 100nF Decoupling</text>
+
+          <!-- Left column pins on ESP32 -->
+          <text x="356" y="504" font-size="9.4" fill="#86efac">GPIO1/3 ↔ U3 UART (CA4)</text>
+          <text x="356" y="524" font-size="9.4" fill="#d8b4fe">GPIO21/22 ↔ MPU6050 (I2C)</text>
+          <text x="356" y="544" font-size="9.4" fill="#fca5a5">GPIO27 ← K1 E-Stop (CA6)</text>
+          <text x="356" y="564" font-size="9.4" fill="#fde047">GPIO32 ← Vbat 100k:10k (CA7)</text>
+          <text x="356" y="588" font-size="9.1" fill="#94a3b8">MAX GPIO: 3.6V (TXS0108E)</text>
+
+          <!-- Right column pins on ESP32 (J3 -> PCB-B) -->
+          <rect x="526" y="488" width="142" height="166" rx="4" fill="#0f172a" stroke="#60a5fa"/>
+          <text x="597" y="504" text-anchor="middle" font-size="9.6" font-weight="700" fill="#7dd3fc">J3 → BTS7960s (CA3)</text>
+          <text x="534" y="522" font-size="9.3" fill="#86efac">GPIO5  → Pitch RP (PWM)</text>
+          <text x="534" y="538" font-size="9.3" fill="#86efac">GPIO18 → Pitch LP (DIR)</text>
+          <text x="534" y="554" font-size="9.3" fill="#fde047">GPIO34 ← Pitch IS (ADC)</text>
+          <text x="534" y="570" font-size="9.3" fill="#fca5a5">GPIO25 ← Pitch FB (FLT)</text>
+          <text x="534" y="590" font-size="9.3" fill="#38bdf8">GPIO19 → Wheel RP (PWM)</text>
+          <text x="534" y="606" font-size="9.3" fill="#38bdf8">GPIO23 → Wheel LP (DIR)</text>
+          <text x="534" y="622" font-size="9.3" fill="#fde047">GPIO35 ← Wheel IS (ADC)</text>
+          <text x="534" y="638" font-size="9.3" fill="#fca5a5">GPIO26 ← Wheel FB (FLT)</text>
+        </g>
+
+        <!-- PCB-B: BTS7960 #1 (Pitch) & Johnson Motor #1 -->
+        <g id="blk-drv1" class="net-mot">
+          <rect x="748" y="82" width="184" height="236" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="840" y="102" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7dd3fc">U1 · BTS7960 #1 (PITCH)</text>
+          <text x="840" y="117" text-anchor="middle" font-size="10" fill="#bae6fd">43A H-Bridge + Al Heatsink</text>
+          <text x="758" y="140" font-size="10" fill="#fca5a5">VCC (J4): Switched N$4 (10 AWG)</text>
+          <text x="758" y="156" font-size="10" fill="#cbd5e1">C1,2: 100nF | C5,6: 2× 220µF 25V</text>
+          <text x="758" y="176" font-size="10" fill="#86efac">RP_IN ← GPIO5  | LP_IN ← GPIO18</text>
+          <text x="758" y="194" font-size="10" fill="#fde047">IS → R1 (1mΩ 1%) → GPIO34 / GND</text>
+          <text x="758" y="212" font-size="10" fill="#fca5a5">FB (Fault Flag) → GPIO25</text>
+          <text x="758" y="232" font-size="10" font-weight="700" fill="#fde047">Firmware Cap: 85% = 7.65A max</text>
+          <text x="758" y="252" font-size="10" fill="#38bdf8">J1 (2-pin JST-VH): OUT_R / OUT_L</text>
+          <text x="758" y="270" font-size="9.5" fill="#94a3b8">GND → Star Ground Bus</text>
+
+          <!-- Pitch Motor -->
+          <rect x="966" y="116" width="160" height="168" rx="6" fill="#0f172a" stroke="#0ea5e9" stroke-width="1.8"/>
+          <text x="1046" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">PITCH MOTOR</text>
+          <text x="1046" y="154" text-anchor="middle" font-size="10.5" fill="#e2e8f0">Johnson 12V Geared</text>
+          <text x="1046" y="170" text-anchor="middle" font-size="10" fill="#cbd5e1">(100 RPM · 9.0A Stall)</text>
+          <text x="1046" y="196" text-anchor="middle" font-size="10" fill="#fde047">M+ / M− via 10 AWG (CA8)</text>
+          <text x="1046" y="220" text-anchor="middle" font-size="9.5" fill="#94a3b8">Coaxial 14T–20T–35T</text>
+          <text x="1046" y="234" text-anchor="middle" font-size="9.5" fill="#94a3b8">(2.5:1 @ +Y Pole Boss)</text>
+          <text x="1046" y="256" text-anchor="middle" font-size="9.5" fill="#86efac">Loop clears ±80° Swing</text>
+        </g>
+
+        <!-- PCB-B: BTS7960 #2 (Flywheel) & Johnson Motor #2 -->
+        <g id="blk-drv2" class="net-mot">
+          <rect x="748" y="380" width="184" height="236" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="840" y="400" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7dd3fc">U2 · BTS7960 #2 (WHEEL)</text>
+          <text x="840" y="415" text-anchor="middle" font-size="10" fill="#bae6fd">43A H-Bridge + Al Heatsink</text>
+          <text x="758" y="438" font-size="10" fill="#fca5a5">VCC (J4): Switched N$4 (10 AWG)</text>
+          <text x="758" y="454" font-size="10" fill="#cbd5e1">C3,4: 100nF | C7,8: 2× 220µF 25V</text>
+          <text x="758" y="474" font-size="10" fill="#38bdf8">RP_IN ← GPIO19 | LP_IN ← GPIO23</text>
+          <text x="758" y="492" font-size="10" fill="#fde047">IS → R2 (1mΩ 1%) → GPIO35 / GND</text>
+          <text x="758" y="510" font-size="10" fill="#fca5a5">FB (Fault Flag) → GPIO26</text>
+          <text x="758" y="530" font-size="10" font-weight="700" fill="#fde047">Firmware Cap: 90% = 10.8A max</text>
+          <text x="758" y="550" font-size="10" fill="#38bdf8">J2 (2-pin JST-VH): OUT_R / OUT_L</text>
+          <text x="758" y="568" font-size="9.5" fill="#94a3b8">GND → Star Ground Bus</text>
+
+          <!-- Wheel Motor -->
+          <rect x="966" y="414" width="160" height="168" rx="6" fill="#0f172a" stroke="#0ea5e9" stroke-width="1.8"/>
+          <text x="1046" y="436" text-anchor="middle" font-size="11.5" font-weight="700" fill="#38bdf8">FLYWHEEL MOTOR</text>
+          <text x="1046" y="452" text-anchor="middle" font-size="10.5" fill="#e2e8f0">Johnson 12V Geared</text>
+          <text x="1046" y="468" text-anchor="middle" font-size="10" fill="#cbd5e1">(300 RPM · 12.0A Stall)</text>
+          <text x="1046" y="494" text-anchor="middle" font-size="10" fill="#fde047">M+ / M− via 10 AWG (CA9)</text>
+          <text x="1046" y="518" text-anchor="middle" font-size="9.5" fill="#94a3b8">36T → 12T Step-Up (3:1)</text>
+          <text x="1046" y="532" text-anchor="middle" font-size="9.5" fill="#94a3b8">Ø240mm Drum @ 900 RPM</text>
+          <text x="1046" y="554" text-anchor="middle" font-size="9.5" fill="#86efac">Mounted on Main Deck</text>
+        </g>
+
+        <!-- ======================= WIRING PATHS ======================= -->
+
+        <!-- 1. MAIN POWER & E-STOP WIRES (net-pwr) -->
+        <g class="net-pwr">
+          <!-- BATT1 & BATT2 parallel join -> F1 Fuse (updates dynamically in Series mode via JS) -->
+          <path id="wire-batt-join" d="M 89 146 L 89 174 M 219 146 L 219 162 L 89 162" fill="none" stroke="#ef4444" stroke-width="3"/>
+          <!-- F1 -> C1,C2 & K1 pin 30 -->
+          <path d="M 156 207 L 170 207 M 96 238 L 96 262" fill="none" stroke="#ef4444" stroke-width="3" marker-end="url(#mRed)"/>
+          <!-- K1 switched 12.4V_SW out (Top Bus Channel Y=22 into BTS7960 #1 & #2 via X=710) -->
+          <path d="M 155 264 L 155 250 L 310 250 L 310 20 L 714 20 L 714 140 L 746 140" fill="none" stroke="#ef4444" stroke-width="3.2" marker-end="url(#mRed)"/>
+          <path d="M 714 140 L 714 438 L 746 438" fill="none" stroke="#ef4444" stroke-width="3.2" marker-end="url(#mRed)"/>
+          <text x="515" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f87171">N$4 · SWITCHED MOTOR BUS 12.4V_SW (CA1 · 4-wire 10 AWG JST-VH) — CUT IN 16.8 ms BY K1</text>
+
+          <!-- RF TX Wireless to K1 -->
+          <path d="M 90 408 L 90 388" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#mRed)"/>
+
+          <!-- Pre-K1 Unswitched tap N$1 -> Buck U1 -->
+          <path d="M 274 207 L 286 207 L 286 420 L 278 420" fill="none" stroke="#ef4444" stroke-width="2.2" marker-end="url(#mRed)"/>
+
+          <!-- Star Ground Bus (Bottom Corridor Y=712) -->
+          <path d="M 24 712 L 1110 712" fill="none" stroke="#94a3b8" stroke-width="3.5"/>
+          <path d="M 32 109 L 24 109 L 24 712" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+          <path d="M 172 224 L 163 224 L 163 168 L 24 168" fill="none" stroke="#94a3b8" stroke-width="1.8"/>
+          <path d="M 219 530 L 219 712" fill="none" stroke="#94a3b8" stroke-width="1.8"/>
+          <path d="M 441 666 L 441 712" fill="none" stroke="#94a3b8" stroke-width="2.2"/>
+          <path d="M 840 318 L 840 350 L 948 350 L 948 712 M 840 616 L 840 712" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+          <text x="570" y="732" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">STAR GROUND BUS (N$2 · Common 0V Reference @ Battery Negative Terminal — Prevents Ground Loops)</text>
+        </g>
+
+        <!-- 2. LOGIC RAILS 5V & 3.3V (net-logic) -->
+        <g class="net-logic">
+          <!-- Buck U1 (5.0V out) -> Pi 3B+ & TXS0108E VCCB (14 AWG CA2 via X=318 corridor) -->
+          <path d="M 278 498 L 318 498 L 318 124 L 344 124" fill="none" stroke="#f97316" stroke-width="2.6" marker-end="url(#mOrg)"/>
+          <path d="M 318 378 L 344 378" fill="none" stroke="#f97316" stroke-width="2.2" marker-end="url(#mOrg)"/>
+          <text x="312" y="346" text-anchor="end" font-size="9.5" font-weight="700" fill="#fdba74" transform="rotate(-90 312 346)">5.0V LOGIC RAIL (CA2 · 14 AWG)</text>
+
+          <!-- ESP32 3.3V -> TXS0108E VCCA & MPU6050 VCC -->
+          <path d="M 380 442 L 380 420" fill="none" stroke="#eab308" stroke-width="2" marker-end="url(#mYel)"/>
+          <path d="M 550 442 L 550 420" fill="none" stroke="#eab308" stroke-width="2" marker-end="url(#mYel)"/>
+        </g>
+
+        <!-- 3. CONTROL, VISION, I2C, UART, E-STOP & ADC SENSE WIRES (net-ctrl) -->
+        <g class="net-ctrl">
+          <!-- USB Camera <-> RPi 3B+ -->
+          <path d="M 556 164 L 524 164" fill="none" stroke="#38bdf8" stroke-width="2.6" marker-end="url(#mCyn)" marker-start="url(#mCyn)"/>
+          <text x="540" y="152" text-anchor="middle" font-size="9" font-weight="700" fill="#7dd3fc">USB</text>
+
+          <!-- Pi UART <-> TXS0108E (CA4 22 AWG) -->
+          <path d="M 421 258 L 421 322" fill="none" stroke="#22c55e" stroke-width="2.2" marker-end="url(#mGrn)" marker-start="url(#mGrn)"/>
+          <text x="458" y="286" font-size="9.5" font-weight="700" fill="#86efac">CA4 · UART (22 AWG)</text>
+
+          <!-- TXS0108E <-> ESP32 GPIO1/3 -->
+          <path d="M 421 418 L 421 440" fill="none" stroke="#22c55e" stroke-width="2.2" marker-end="url(#mGrn)" marker-start="url(#mGrn)"/>
+
+          <!-- MPU6050 I2C <-> ESP32 GPIO21/22 (CA5 22 AWG JST-PH) -->
+          <path d="M 595 418 L 595 440" fill="none" stroke="#a855f7" stroke-width="2.2" marker-end="url(#mGrn)" marker-start="url(#mGrn)"/>
+          <text x="644" y="434" font-size="9.5" font-weight="700" fill="#d8b4fe">I2C (CA5)</text>
+
+          <!-- Rule 9 K1 Aux E-Stop Status -> ESP32 GPIO27 (CA6 22 AWG) -->
+          <path d="M 276 368 L 294 368 L 294 540 L 344 540" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="3,2" marker-end="url(#mRed)"/>
+
+          <!-- Battery Voltage Sense Divider -> ESP32 GPIO32 (CA7 22 AWG) -->
+          <path d="M 286 420 L 294 420 L 294 560 L 344 560" fill="none" stroke="#eab308" stroke-width="1.6" stroke-dasharray="4,2" marker-end="url(#mYel)"/>
+
+          <!-- ESP32 J3 -> BTS7960 #1 & #2 (CA3 9-wire 22 AWG through X=700 corridor) -->
+          <path d="M 668 544 L 700 544 L 700 186 L 746 186" fill="none" stroke="#22c55e" stroke-width="2.4" marker-end="url(#mGrn)"/>
+          <path d="M 668 612 L 700 612 L 700 484 L 746 484" fill="none" stroke="#22c55e" stroke-width="2.4" marker-end="url(#mGrn)"/>
+          <text x="694" y="340" text-anchor="middle" font-size="9.5" font-weight="700" fill="#86efac" transform="rotate(-90 694 340)">CA3 · 9-WIRE 22 AWG (PWM/DIR/IS/FB)</text>
+        </g>
+
+        <!-- 4. HIGH-CURRENT MOTOR OUTPUT LEADS (net-mot) -->
+        <g class="net-mot">
+          <path d="M 932 184 L 964 184 M 932 216 L 964 216" fill="none" stroke="#38bdf8" stroke-width="3" marker-end="url(#mCyn)"/>
+          <text x="948" y="176" text-anchor="middle" font-size="9" font-weight="700" fill="#7dd3fc">CA8</text>
+          <text x="948" y="232" text-anchor="middle" font-size="8.5" fill="#94a3b8">10 AWG</text>
+
+          <path d="M 932 482 L 964 482 M 932 514 L 964 514" fill="none" stroke="#38bdf8" stroke-width="3" marker-end="url(#mCyn)"/>
+          <text x="948" y="474" text-anchor="middle" font-size="9" font-weight="700" fill="#7dd3fc">CA9</text>
+          <text x="948" y="530" text-anchor="middle" font-size="8.5" fill="#94a3b8">10 AWG</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Bottom Pin-Summary Legend Cards (all >=12px text-xs) -->
+    <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+      <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-xs font-semibold text-[var(--foreground)] mb-1">High-Current Motor &amp; Safety Bus</div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          <strong>10 AWG Red:</strong> <span class="text-[var(--foreground)]">BATT → F1 (20A) → K1 Relay (30/87) → BTS7960 VCC</span>.<br/>
+          <strong>10 AWG Blue:</strong> <span class="text-[var(--foreground)]">BTS7960 OUT_L/R → Pitch &amp; Wheel Motors</span>.<br/>
+          <strong>Buck Feed:</strong> <span class="text-[var(--foreground)]">U1 taps upstream of K1</span> so logic logs faults after E-Stop.
+        </p>
+      </div>
+      <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-xs font-semibold text-[var(--foreground)] mb-1">Dual-Rate Logic &amp; Level Shifting</div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          <strong>USB 2.0 + ESD:</strong> <span class="text-[var(--foreground)]">USB Cam → RPi 3B+ (20 Hz Vision)</span>.<br/>
+          <strong>5V ↔ 3.3V TXS0108E:</strong> <span class="text-[var(--foreground)]">Pi GPIO14/15 ↔ ESP32 GPIO1/3 UART</span>.<br/>
+          <strong>I2C (4.7kΩ Pull-ups):</strong> <span class="text-[var(--foreground)]">ESP32 GPIO21/22 ↔ MPU6050 (0x68)</span>.
+        </p>
+      </div>
+      <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div class="text-xs font-semibold text-[var(--foreground)] mb-1">ADC Sense, Faults &amp; Star Ground</div>
+        <p class="text-[var(--muted-foreground)] text-xs">
+          <strong>IS Shunts (1 mΩ 1%):</strong> <span class="text-[var(--foreground)]">GPIO34/35 enforce 85% (7.65A) limit</span>.<br/>
+          <strong>Fault &amp; Kill Sense:</strong> <span class="text-[var(--foreground)]">FB (GPIO25/26), E-Stop (GPIO27), Vbat (GPIO32)</span>.<br/>
+          <strong>Star Ground:</strong> <span class="text-[var(--foreground)]">Single low-Z node at Battery (−) terminal</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let voltMode = '12v'; // '12v' parallel | '24v' series
+
+    function setFilter(layer) {
+      const layers = ['pwr', 'logic', 'ctrl', 'mot'];
+      const buttons = ['all', ...layers];
+      for (const b of buttons) {
+        const el = document.getElementById('flt-' + b);
+        if (b === layer) {
+          el.classList.remove('border-[var(--border)]', 'font-medium');
+          el.classList.add('border-[var(--primary)]', 'font-semibold');
+        } else {
+          el.classList.remove('border-[var(--primary)]', 'font-semibold');
+          el.classList.add('border-[var(--border)]', 'font-medium');
+        }
+      }
+
+      for (const l of layers) {
+        const nodes = document.querySelectorAll('.net-' + l);
+        nodes.forEach(n => {
+          if (layer === 'all' || layer === l) {
+            n.classList.remove('dimmed');
+            n.classList.add('active-net');
+          } else {
+            n.classList.remove('active-net');
+            n.classList.add('dimmed');
+          }
+        });
+      }
+    }
+
+    function toggleVoltMode() {
+      voltMode = voltMode === '12v' ? '24v' : '12v';
+      const btn = document.getElementById('btn-volt');
+      const note = document.getElementById('volt-note');
+      const fuseTxt = document.getElementById('lbl-fuse');
+      const buckTxt = document.getElementById('lbl-buck');
+      const joinPath = document.getElementById('wire-batt-join');
+
+      if (voltMode === '24v') {
+        btn.textContent = 'Mode: 24.8V Series (Low-Sag Option A)';
+        note.textContent = 'Fuse F1: 15–20A · Peak Draw: 8.9A (50% ↓ Sag) · 24V Motors';
+        fuseTxt.textContent = '15–20A Series Fuse';
+        buckTxt.textContent = 'MP1584HV / 36V max';
+        // Draw series link: BATT1(-) joins BATT2(+), BATT1(+) to F1, BATT2(-) to GND
+        joinPath.setAttribute('d', 'M 89 146 L 89 174 M 146 109 L 162 109');
+      } else {
+        btn.textContent = 'Mode: 12.4V Parallel (Config B-R)';
+        note.textContent = 'Fuse F1: 20A · Peak Draw: 17.8A · E-Stop Cut: 16.8 ms';
+        fuseTxt.textContent = '20A Inline Blade';
+        buckTxt.textContent = 'MP1584 (12V→5V)';
+        joinPath.setAttribute('d', 'M 89 146 L 89 174 M 219 146 L 219 162 L 89 162');
+      }
+    }
+  </script>
+</body>
+</html>

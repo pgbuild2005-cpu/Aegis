@@ -1,0 +1,13 @@
+Metric,Value
+Total Iterations,50
+Completed Count,50
+Success Rate (%),100.0
+Mean Finish Time (s),43.17831999999007
+Best Iteration,45
+Best Finish Time (s),40.44999999999643
+Best Peak Speed (m/s),2.4905236756457776
+Best Min Ramp Speed (m/s),1.7290321204079835
+Best Peak Pendulum (deg),53.0011320216933
+Best Energy (Wh),1.4090360047853296
+Best Li (m),0.08111986439529563
+Best Mass (kg),25.345644198860033

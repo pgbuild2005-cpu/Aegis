@@ -1,0 +1,2271 @@
+
+===== PAGE 1 of 73 =====
+A PROJECT REPORT ON
+DESIGN CALCULATIONS, MODELLING 
+AND TRACK VERIFICATION OF THE AEGIS 
+700 PENDULUM-DRIVEN SPHERICAL 
+ROBOT
+ASME/ASTM-based design in SI units from the STEP assembly, with 
+configuration correction, linearised control analysis and full-track simulation
+Developed for the IIT Bombay robotics competition track
+Prepared by
+Dr Vaibhav S Pawar
+December 2026
+
+===== PAGE 2 of 73 =====
+ABSTRACT
+In the present work, the Aegis 700, a centre-of-mass (pendulum) driven spherical robot 
+supplied  as  a  STEP  assembly  (Aegis_Pendulum_700mm_Assembly.step),  has  been 
+analysed, corrected and verified against the IIT Bombay competition track. The robot 
+has a 700 mm polycarbonate shell with a 4 mm wall, an internal frame carried on two 
+polar  trunnions,  a  14T–20T–35T  spur-gear  pitch  drive,  a  vertical-axis  aluminium 
+reaction wheel for yaw, and a pendulum that carries two 12 V 7.2 Ah sealed lead-acid 
+batteries. The design calculations follow ASME and ASTM practice and are carried out 
+in SI units.
+The STEP file has been read directly, without a CAD kernel. Each of the 44 part 
+instances has been tessellated, and its volume, centroid and inertia tensor have been 
+obtained  by  the  signed-tetrahedron  method,  with  a  closure  error  below  0.4%.  This 
+interrogation has revealed a fundamental defect in the drive as modelled. The pitch 
+motor acts only between the frame and the pendulum, the frame hangs freely on the 
+polar axle, and the ball transfers carry only radial forces; hence no moment can reach 
+the shell, and the robot can only rock in place. A corrected arrangement (configuration 
+B) has therefore been adopted: the 35T output gear is fixed to the shell through a new 
+pole boss, the pendulum joint is locked, and the complete internal unit acts as the 
+pendulum.
+Materials have been assigned to ASTM specifications so as to keep the mass and the 
+centre of gravity low. With heavy materials (aluminium deck, steel drum), the centre of 
+gravity of the internal unit lies only 0.3 mm below the shell centre, so that the robot 
+cannot drive at all. With performance materials (G-10 deck, 6061-T6 drum), it lies 53.6 
+mm below the centre, which limits the static gradeability to 6.0°. The track, however, 
+contains a 7.0° ramp (0.8 ft) and a 7.4° seesaw. The recommended configuration B-R 
+lowers the batteries by 60 mm and pockets the deck, giving Li = 79.6 mm, M = 25.5 kg 
+and a gradeability of 8.7°.
+Shafts have been checked to ASME B106.1M, gears by the Lewis and AGMA methods 
+with Hertz contact, bearings to ISO 281, and the shell by the Reissner and Pogorelov 
+shell theories for the 0.8 ft drop (landing load factor 15, ridge strain 4.1% against a 6% 
+yield strain). The equations of motion have been derived by the Lagrangian method, 
+i
+
+===== PAGE 3 of 73 =====
+linearised, and analysed by root locus, Bode plots and step response; the pitch plant of 
+this design is minimum-phase (zeros at ±j6.9 rad/s), with a phase margin of 83° and a 
+delay margin of 40 ms. In simulation on the track, the as-modelled mass distribution 
+stalls at the foot of the 0.8 ft ramp, whereas configuration B-R completes the 64.6 m 
+path in 88.7 s, crosses the pendulum gate by timing without a hit, and draws 1.59 Wh 
+per run, about 1/36 of the usable battery energy.
+Keywords: spherical robot, pendulum drive, STEP interrogation, ASME B106.1M, 
+AGMA, ISO 281, Reissner shell, reaction wheel, drilling friction, gradeability, root 
+locus.
+ii
+
+===== PAGE 4 of 73 =====
+CONTENTS
+ABSTRACT......................................................................................................................i
+CHAPTER 1 INTRODUCTION....................................................................................1
+1.1 Background............................................................................................................ 1
+1.2 The Aegis 700 design.............................................................................................1
+1.3 Problem statement..................................................................................................2
+1.4 Description of the track..........................................................................................2
+1.5 Methodology.......................................................................................................... 3
+1.6 Organisation of the report......................................................................................3
+CHAPTER 2 LITERATURE SURVEY........................................................................5
+2.1 Classification of spherical robots...........................................................................5
+2.2 Pendulum-driven robots: design and modelling....................................................5
+2.3 Torque path in the internal drive............................................................................6
+2.4 Steering by reaction wheels and contact friction...................................................6
+2.5 Obstacles, steps, drops and shell loads..................................................................6
+2.6 Control...................................................................................................................7
+2.7 Design standards for machine elements.................................................................7
+2.8 Summary of the literature......................................................................................7
+2.9 Research gaps.........................................................................................................8
+2.10 Objectives of the present work............................................................................8
+CHAPTER 3 DESIGN DESCRIPTION AND CONFIGURATION........................10
+3.1 Interrogation of the STEP model.........................................................................10
+3.2 General arrangement............................................................................................10
+3.3 Description of the subsystems.............................................................................13
+3.4 Verification of the torque path.............................................................................14
+3.5 Corrected configuration (configuration B)..........................................................15
+3.6 Configuration diagram......................................................................................... 16
+3.7 Two-dimensional drawings..................................................................................17
+CHAPTER 4 MATERIALS AND MASS PROPERTIES.........................................19
+4.1 Selection of materials...........................................................................................19
+4.2 Mass properties....................................................................................................20
+4.3 Mass budget.........................................................................................................20
+4.4 Effect of the mass distribution on the drive.........................................................21
+4.5 Bill of materials....................................................................................................21
+CHAPTER 5 DESIGN CALCULATIONS.................................................................24
+5.1 Design basis and load cases.................................................................................24
+iii
+
+===== PAGE 5 of 73 =====
+5.2 Gradeability and torque requirement...................................................................24
+5.3 Selection of the motors........................................................................................ 25
+5.4 Spur gears (Lewis and AGMA, with Hertz contact)............................................26
+5.5 Shafts (ASME B106.1M).....................................................................................27
+5.6 Rolling bearings (ISO 281)..................................................................................28
+5.7 Shell.....................................................................................................................29
+5.8 Polar trunnions and pins.......................................................................................31
+5.9 Support rods (column buckling)..........................................................................31
+5.10 Pendulum arm....................................................................................................31
+5.11 Main deck...........................................................................................................31
+5.12 Equatorial joint...................................................................................................32
+5.13 Reaction wheel...................................................................................................32
+5.14 Battery................................................................................................................33
+5.15 Summary of the design calculations..................................................................33
+CHAPTER 6 MATHEMATICAL MODELLING.....................................................35
+6.1 Coordinates and assumptions...............................................................................35
+6.2 Lagrangian and equations of motion in the pitch plane.......................................35
+6.3 Steady motion and slope limits............................................................................36
+6.4 Roll (passive) and gyroscopic coupling...............................................................36
+6.5 Yaw by the reaction wheel...................................................................................37
+6.6 Drop and landing..................................................................................................37
+6.7 Seesaw and impacts............................................................................................. 38
+6.8 Motor and battery model......................................................................................38
+6.9 Linearised form....................................................................................................39
+CHAPTER 7 CONTROLLER DESIGN AND STABILITY ANALYSIS...............41
+7.1 Control architecture.............................................................................................41
+7.2 Control laws......................................................................................................... 41
+7.3 Closed-loop state equation...................................................................................41
+7.4 Root locus............................................................................................................42
+7.5 Frequency response and step response................................................................42
+7.6 Heading loop and gate timing..............................................................................43
+7.7 Passive roll and the gyroscope.............................................................................44
+CHAPTER 8 SIMULATION RESULTS AND DISCUSSION.................................45
+8.1 Simulation set-up.................................................................................................45
+8.2 Overall results......................................................................................................45
+8.3 Potential and total energy.....................................................................................46
+8.4 Energy spent.........................................................................................................47
+8.5 Velocities.............................................................................................................47
+iv
+
+===== PAGE 6 of 73 =====
+8.6 Torques................................................................................................................ 48
+8.7 Stability, response and settling............................................................................49
+8.8 Battery and power requirement............................................................................50
+8.9 Discussion............................................................................................................ 51
+CHAPTER 9 CONCLUSIONS....................................................................................52
+CHAPTER 10 RECOMMENDATIONS AND FUTURE SCOPE...........................54
+10.1 Recommendations for improvement..................................................................54
+10.2 Future scope....................................................................................................... 54
+REFERENCES..............................................................................................................56
+ANNEXURE A: PARAMETERS AND ASSUMPTIONS.........................................62
+ANNEXURE B: PARTS AND VOLUMES FROM THE STEP FILE.....................63
+ANNEXURE C: DESIGN DATA SOURCES.............................................................64
+v
+
+===== PAGE 7 of 73 =====
+LIST OF FIGURES
+Fig. 1.1 Track plan from IIT_BOMBAY_Track.blend with the simulated paths of the as-
+modelled and recommended configurations, and the terrain profile seen by the robot...........3
+Fig. 3.1 Isometric cut-away view of the Aegis 700, rendered from the STEP geometry......11
+Fig. 3.2 Exploded view showing the shell, the reaction-wheel group, the deck with 
+electronics, the trunnions, the pitch drive, the support structure and the pendulum.............12
+Fig. 3.3 Internal unit without the shell: (a) front-left view and (b) rear view from below, 
+showing the 14T–20T–35T pitch train and the 36T/12T step-up of the reaction wheel.......13
+Fig. 3.4 Kinematic line diagrams: (a) configuration A as modelled, in which no moment 
+reaches the shell; (b) configuration B adopted in the present work, in which the output gear 
+is fixed to the shell................................................................................................................ 15
+Fig. 3.5 Configuration diagram: electrical and control (upper) and mechanical (lower) 
+configuration of the Aegis 700 in configuration B...............................................................17
+Fig. 3.6 Orthographic views (front, side and top) of the Aegis 700 with the principal 
+dimensions (mm)..................................................................................................................18
+Fig. 3.7 Sections A–A (plane Y = 0) and B–B (plane X = 0) through the centre of the shell; 
+cut edges are drawn in heavy lines........................................................................................18
+Fig. 5.1 Design checks: (a) shell torque needed for each track feature against the pendulum 
+and motor limits; (b) force–indentation of the shell on landing from the 0.8 ft drop............25
+Fig. 6.1 Free body diagrams in the pitch plane: (a) complete robot on a slope γ, (b) shell 
+with the output gear, (c) internal unit....................................................................................36
+Fig. 6.2 Free body diagrams for (a) passive roll with the gyroscopic moment, (b) yaw by the 
+reaction wheel against the drilling friction, and (c) the Hertzian contact pressure that 
+produces the drilling moment...............................................................................................37
+Fig. 6.3 Free body diagrams for (a) rolling off the edge of a step and (b) the landing, in 
+which the shell acts as a nonlinear spring.............................................................................38
+Fig. 7.1 Root locus of (a) the pitch loop with all gains scaled by k, (b) the pitch loop with Kd 
+varied, and (c) the heading loop with speed..........................................................................42
+Fig. 7.2 Loop gain and phase at the torque input, and the step response of the speed loop, 
+for the recommended and the as-modelled mass distributions..............................................43
+Fig. 7.3 Passive roll: natural frequencies of the coupled pitch–roll modes against wheel 
+speed, and the roll response to a side impulse......................................................................44
+Fig. 8.1 Potential and total energy against distance..............................................................46
+Fig. 8.2 Energy drawn from the battery against distance, by consumer, with the as-modelled 
+case for comparison..............................................................................................................47
+Fig. 8.3 Velocities against distance: forward speed, sideways velocity, angular velocities of 
+the internal unit, yaw rate and rotational speeds...................................................................48
+Fig. 8.4 Torques against distance: pitch torque and motor envelope, angle of the internal 
+unit, reaction-wheel torque, and motor and battery currents.................................................49
+vi
+
+===== PAGE 8 of 73 =====
+Fig. 8.5 Stability, response and settling against distance: lateral error, heading error, roll 
+angle and pitch tracking error...............................................................................................50
+Fig. 8.6 Battery power along the run and the number of runs per charge for alternative SLA 
+arrangements.........................................................................................................................51
+vii
+
+===== PAGE 9 of 73 =====
+LIST OF TABLES
+Table 1.1 Requirements and the manner in which they are verified in the present work.......2
+Table 1.2 Principal features of the track.................................................................................3
+Table 2.1 Summary of the literature survey............................................................................7
+Table 3.1 Subsystems of the Aegis 700................................................................................13
+Table 3.2 Modifications adopted in configuration B and in the recommended configuration 
+B-R........................................................................................................................................ 16
+Table 4.1 Materials and properties (room temperature; minimum or typical values per the 
+cited specifications)..............................................................................................................19
+Table 4.2 Mass budget and inertia properties for the three cases..........................................20
+Table 4.3 Bill of materials (configuration B-R)....................................................................21
+Table 5.1 Load cases derived from the track........................................................................24
+Table 5.2 Torque requirement for the features of the track...................................................25
+Table 5.3 Gear calculations (m = 2 mm, φ = 20°, b = 10 mm).............................................27
+Table 5.4 Shaft calculations to ASME B106.1M (ns = 2).....................................................28
+Table 5.5 Bearing calculations..............................................................................................29
+Table 5.6 Summary of the design checks for configuration B-R..........................................33
+Table 7.1 Linear analysis of the pitch loop...........................................................................43
+Table 8.1 Events in the run of configuration B-R.................................................................45
+Table 8.2 Principal results of the simulation.........................................................................46
+Table A.1 Parameters used in the model (configuration B-R)..............................................62
+viii
+
+===== PAGE 10 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 1
+INTRODUCTION
+1.1 Background
+A spherical robot carries its drive, electronics and energy source inside a ball-shaped 
+shell. The shell protects the internal parts, cannot be overturned, and rolls with low 
+resistance. Since the work on Rollo at Helsinki University of Technology [1], spherical 
+robots  have  been  reported  in  large  numbers  and  reviewed  several  times  [2–4]. 
+Significant work has also been carried out in India, where a spherical robot driven by 
+internal rotors was developed and analysed at IIT Bombay [5, 6].
+In the centre-of-mass (barycentre-offset) principle, an internal mass is displaced from 
+the centre of the sphere, and the gravitational moment of this mass rolls the shell. The 
+principle is simple and robust. However, the available torque is limited by the product 
+of the offset mass and its distance below the centre, the system is underactuated and 
+nonholonomic,  and  the  shell  can  be  steered  only  indirectly.  Consequently,  the 
+arrangement of masses and the path along which the driving torque reaches the shell 
+decide whether the robot can climb, drop and absorb impacts.
+1.2 The Aegis 700 design
+The Aegis 700 has been supplied as a STEP AP214 assembly prepared in FreeCAD. It 
+consists of 44 part instances, which are listed in Annexure B. The principal features are 
+as follows:
+• a 700 mm shell made of two hemispheres with a 4 mm wall, joined at the equator by an 
+aluminium ring and twelve M4 screws;
+• a main deck of 570 mm diameter, which carries the electronics and is supported on two 
+polar trunnions on the Y axis and on four rods that end in ball transfers running on the 
+inside of the shell;
+• a pitch drive consisting of a Johnson geared motor, a 14T pinion, a 20T idler and a 35T 
+output gear of module 2;
+• a vertical-axis reaction wheel (inverted drum, 240 mm diameter) driven through a 
+36T/12T step-up by a second Johnson motor;
+• a pendulum hung on a spherical hub 55 mm below the centre, carrying two 12 V 7.2 Ah 
+sealed lead-acid (SLA) batteries; and
+1
+
+===== PAGE 11 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+• an ESP32 controller with an MPU6050 inertial unit, a Raspberry Pi 3B+ with a wide-
+angle camera, two BTS7960 H-bridges and a Rule 9 RF emergency stop.
+1.3 Problem statement
+The robot is intended for a competition in which it acts as a “wrecking ball”. It must 
+travel along a defined track, climb and drop off steps, strike obstacles placed in its path 
+and continue moving. The present work has been undertaken to establish the design 
+calculations of the new design from the track details, using ASME and ASTM practice 
+in  SI  units,  and  to  verify  the  design  by  dynamic  simulation  on  the  track.  The 
+requirements are summarised in Table 1.1.
+Table 1.1 Requirements and the manner in which they are verified in the present work
+Requirement Value Verification
+Shell size 2–2.5 ft (610–762 mm) Ø700 mm shell (Section 3.2)
+Course 62.5 m to the finish line (track file) Simulated run, Chapter 8
+Steps 0.2, 0.4 and 0.8 ft ramps with drops Gradeability and drop calculations, 
+Sections 5.2 and 5.7
+Seesaw 4.0 m plank, 0.51 m rise (7.4°) Gradeability (Section 5.2) and 
+simulation
+Obstacles Carton boxes and a 5.5 kg pendulum 
+swinging across the lane
+Impact model (Section 6.7), gate 
+timing (Section 7.6)
+Structural 
+integrity
+Factor of safety ≥ 2 on yield for 
+running loads; ≥ 1.5 for the landing
+ASME/AGMA/ISO 281/Roark checks, 
+Chapter 5
+Energy One battery charge for repeated runs Battery model, Section 8.8
+1.4 Description of the track
+The  track  geometry  has  been  extracted  directly  from  the  competition  file 
+IIT_BOMBAY_Track.blend [7]. The track runs along +Y and is lined with cones. It 
+contains three wedge ramps, each 2 m long and 2 m wide, ending in drops of 0.06 m 
+(0.2 ft), 0.122 m (0.4 ft) and 0.244 m (0.8 ft), followed by a seesaw, a field of carton 
+boxes, a pendulum gate whose 0.95 m drum swings across the lane on a 1.9 m arm, and 
+the finish line at Y = 62.1 m. The plan and the terrain profile are shown in Fig. 1.1, and 
+the principal features are given in Table 1.2.
+2
+
+===== PAGE 12 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 1.1 Track plan from IIT_BOMBAY_Track.blend with the simulated paths of the as-
+modelled and recommended configurations, and the terrain profile seen by the robot.
+Table 1.2 Principal features of the track
+Feature
+Location 
+(Y, m) Geometry Slope
+0.2 ft ramp 12.1–14.1 2.0 m × 2.0 m, rise 0.060 m, drop at the end 1.7°
+0.4 ft ramp 18.2–20.2 2.0 m × 2.0 m, rise 0.122 m, drop at the end 3.5°
+0.8 ft ramp 23.7–25.7 2.0 m × 2.0 m, rise 0.244 m, drop at the end 7.0°
+Seesaw 33.3–37.2 4.0 m × 2.0 m plank, pivot at 35.23, rise 0.511 m 7.4°
+Carton boxes 44.2–51.5 0.91 m cubes (mass assumed 3 kg) —
+Pendulum gate 58.2 Drum Ø1.08 × 0.95 m on a 1.90 m arm, bob 5.5 kg —
+Finish line 62.1 Width 6 m —
+1.5 Methodology
+The work has been carried out in the following stages. First, the STEP file has been 
+interrogated to obtain the product structure, the geometry of every part and its mass 
+properties (Chapter 3). Second, materials have been assigned to ASTM specifications, 
+and the mass budget has been evaluated for three cases (Chapter 4). Third, the design 
+calculations have been carried out for the loads derived from the track (Chapter 5). 
+Fourth, the equations of motion have been derived and linearised, and the controller has 
+been analysed (Chapters 6 and 7). Finally, the robot has been simulated on the full track 
+(Chapter 8).
+1.6 Organisation of the report
+Chapter 2 presents the literature survey, the research gaps and the objectives. Chapter 3 
+describes the design as modelled, the torque-path defect, the corrected configuration, the 
+configuration diagram and the 2D and 3D drawings. Chapter 4 covers the materials, the 
+3
+
+===== PAGE 13 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+mass properties and the bill of materials. Chapter 5 contains the design calculations. 
+Chapter 6 presents the mathematical model and its linearised form, and Chapter 7 the 
+controller and its stability. Chapter 8 discusses the simulation results. The conclusions 
+are given in Chapter 9, and the recommendations and future scope in Chapter 10. The 
+references and the annexures follow Chapter 10.
+4
+
+===== PAGE 14 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 2
+LITERATURE SURVEY
+2.1 Classification of spherical robots
+Spherical robots are commonly classified by the manner in which the shell is driven [3, 
+4]. In barycentre-offset robots, an internal pendulum or cart moves the centre of mass. 
+In  conservation-of-angular-momentum  robots,  internal  rotors  or  flywheels  exchange 
+momentum with the shell. In shell-deformation robots, the shape of the shell is changed. 
+Ylikorpi and Suomela [8] have compared these families and noted that the pendulum 
+drive is the most widely used, because it is mechanically simple and gives a low centre 
+of gravity. The Aegis 700 combines a pendulum drive in pitch with a reaction wheel in 
+yaw.
+2.2 Pendulum-driven robots: design and modelling
+Halme et al. [1] reported Rollo, in which a wheeled cart rolls on the inside of the shell. 
+Bicchi et al. [9] and Mukherjee et al. [10] used internal carts and moving masses to 
+study nonholonomic motion planning, and Bhattacharya and Agrawal [11] used two 
+internal rotors. Michaud and Caron [12] developed Roball with a pendulum steered by a 
+counterweight, and Alves and Dias [13] presented the design and control of a single-
+pendulum  robot.  Kaznov  and  Seeman  [14]  described  the  GroundBot,  an  outdoor 
+pendulum robot. Liu et al. [15] and Zhan et al. [16] presented pendulum robots with two 
+actuators for drive and steering.
+The dynamics of pendulum robots have been derived by the Lagrangian and Newton–
+Euler methods. Kayacan et al. [17] decoupled the pitch and roll dynamics, and Zhao et 
+al. [18] and Asiri et al. [19] modelled two-pendulum robots. DeJong et al. [20] analysed 
+a four-pendulum omnidirectional robot, and Azizi and Naderi [21] a robot with a three-
+degree-of-freedom inner mechanism. Singhal et al. [22] studied wobble and precession 
+of a pendulum robot. In all of these works, the motor that swings the pendulum is 
+mounted on, or reacts against, the shell or the main axle that is fixed to the shell. The 
+driving torque on the shell is the reaction of the motor torque, and the steady driving 
+torque is limited by the pendulum moment m g L sin θ.
+5
+
+===== PAGE 15 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+2.3 Torque path in the internal drive
+Joshi et al. [5, 6] showed that the actuators must exert their reactions on the shell for the 
+shell to be driven, and analysed the controllability that results. Borisov et al. [23] and 
+Svinin et al. [24] derived the dynamics of rotor-driven spheres and showed that the 
+internal momentum exchange is what drives the shell. A design in which the motor acts 
+between two internal bodies only, with the internal assembly free to turn on the shell 
+axle, has no path by which a moment can reach the shell. This condition is easily missed 
+in solid models, where the parts are positioned correctly but the joints are not defined, 
+and it is the first check that is made in Chapter 3.
+2.4 Steering by reaction wheels and contact friction
+Brown and Xu [25] used a spinning flywheel for gyroscopic stabilisation and steering of 
+the single-wheel Gyrover. Gajamohan et al. [26, 27] used reaction wheels to balance 
+and jump the Cubli. In a spherical robot, a reaction wheel about the vertical axis turns 
+the heading by exchanging angular momentum with the body; however, the body can 
+turn  only  if  the  reaction  torque  exceeds  the  drilling  (spin)  friction  moment  at  the 
+contact. Wang and Zhao [28] used the stick–slip of this contact to turn a two-pendulum 
+robot in place. The drilling moment of a Hertzian contact is given by Johnson [29]. 
+Ivanova  et  al. [30]  studied  rolling  on  an  inclined  plane,  where  the  same  contact 
+mechanics apply.
+2.5 Obstacles, steps, drops and shell loads
+Ylikorpi et al. [31, 32] analysed the obstacle-crossing capability of pendulum robots and 
+showed that the step height that can be climbed depends on the pendulum moment and 
+on the flexibility of the shell. Stronge [33] gives the impulse–momentum treatment of 
+collisions used for impacts with the cartons and the obstacle pendulum. For the landing 
+after a drop, the shell acts as a spring. Reissner [34] gave the linear stiffness of a 
+shallow spherical shell under a point load, and Pogorelov [35] described the post-
+buckled  (mirror-inverted)  dimple  that  forms  at  large  indentation;  Vella  et  al. [36] 
+identified the transition between these regimes. Timoshenko and Woinowsky-Krieger 
+[37] and Roark’s formulas [38] give the local bending stresses in shells and plates.
+6
+
+===== PAGE 16 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+2.6 Control
+Cai  et  al. [39]  and  Zheng  et  al. [40]  presented  path-following  controllers  based  on 
+nonholonomic kinematics. Kayacan et al. [41] used neuro-fuzzy sliding-mode control, 
+Roozegar et al. [42] adaptive control, and Azizi and Keighobadi [43] nonlinear model 
+predictive control. Cascade PID control with gravity feedforward remains the most 
+common in practice [44]. The classical tools of root locus, frequency response and step 
+response are given in standard texts [45–47], and the treatment of non-minimum-phase 
+plants in [48, 49].
+2.7 Design standards for machine elements
+Shafts are designed in practice by the ASME B106.1M procedure, which combines a 
+fatigue term in bending with a static term in torsion [50–52]. Spur gears are rated by the 
+Lewis bending equation [53] and by AGMA 2001-D04 for bending and pitting [54]. 
+Rolling bearings are selected by the basic rating life of ISO 281 and ANSI/ABMA 9 
+[55–57]. Material properties are specified through ASTM standards: polycarbonate by 
+ASTM D3935 with tensile, flexural and impact properties to ASTM D638, D790 and 
+D256 [58–61]; aluminium 6061-T6 by ASTM B209 and B221 [62, 63]; carbon steels by 
+ASTM A108 and A36 [64, 65]; brass by ASTM B16 [66]; glass-epoxy laminate by 
+ASTM D709 [67]; nylon by ASTM D4066 [68]; bearing steel by ASTM A295 [69]; and 
+fasteners by ISO 898-1 [70]. The impact resistance of plastic sheet is measured by the 
+falling-weight method of ASTM D5420 [71].
+2.8 Summary of the literature
+The literature reviewed above is summarised in Table 2.1.
+Table 2.1 Summary of the literature survey
+Area
+Representative 
+works Principal findings
+Relevance to the 
+present work
+Reviews and 
+classification
+[2–4, 8] Pendulum drive is the simplest 
+and most common
+Basis of the Aegis 
+700
+Pendulum robot 
+design
+[1, 12–14, 16] Torque limited by m g L; 
+steering is indirect
+Gradeability check, 
+Section 5.2
+Dynamics [6, 17–19, 22] Lagrangian models, coupling of 
+pitch and roll
+Model of Chapter 6
+Torque path [5, 23, 24] Actuators must react on the 
+shell
+Defect found in 
+Section 3.4
+Reaction wheels, 
+friction
+[25, 27–29] Momentum exchange; stick–
+slip turning
+Yaw model, Section 
+6.5
+Obstacles and [31–33] Step capability; impulsive Impact model, 
+7
+
+===== PAGE 17 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Area
+Representative 
+works Principal findings
+Relevance to the 
+present work
+impacts collisions Section 6.7
+Shell mechanics [34–36, 38] Linear and post-buckled 
+indentation
+Drop calculation, 
+Section 5.7
+Control [39, 41, 43, 44] Cascade and nonlinear 
+controllers
+Controller of Chapter 
+7
+Standards [50, 54, 55, 58] Accepted design procedures Design calculations, 
+Chapter 5
+2.9 Research gaps
+The following gaps have been identified from the survey.
+1. The published designs describe working prototypes. Little guidance is available for 
+checking a solid model before manufacture, in particular for verifying that the drive 
+torque has a path to the shell and that the mass distribution gives a usable pendulum 
+moment.
+2. The interaction between the material selection and the pendulum moment is rarely 
+quantified. In a robot whose internal frame carries heavy components above the centre, 
+the choice of material for the deck and the flywheel can decide whether the robot drives 
+at all.
+3. Design calculations to machine-element standards (ASME B106.1M, AGMA, ISO 281) 
+are seldom reported for spherical robots, and the landing of the shell after a drop has not 
+been treated with shell theory.
+4. Steering by a reaction wheel against the drilling friction of the contact has been studied 
+for turning in place, but not for following a track with bends, ramps and obstacles.
+5. The energy drawn from the battery over a complete competition course, including 
+copper losses at near-stall operation on slopes, has received little attention.
+2.10 Objectives of the present work
+In view of these gaps, the objectives of the present work have been framed as follows.
+1. To interrogate the supplied STEP assembly, obtain the mass properties of all parts, and 
+verify the torque path of the drive.
+2. To correct the drive where required and to assign materials to ASTM specifications so 
+that the mass and the centre of gravity are kept low.
+3. To establish the design calculations of the drive train, shafts, bearings, shell, structure, 
+reaction wheel, motors and battery from the track details, to ASME/ASTM practice in 
+SI units.
+8
+
+===== PAGE 18 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+4. To derive the equations of motion, their linearised form and the transfer functions, and 
+to analyse the closed-loop stability by root locus, Bode plots and step response.
+5. To simulate the robot on the complete track and to present the energy, velocities, 
+torques and stability against distance.
+6. To prepare the 2D and 3D drawings, the configuration diagram and the bill of materials.
+9
+
+===== PAGE 19 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 3
+DESIGN DESCRIPTION AND CONFIGURATION
+3.1 Interrogation of the STEP model
+The STEP file (ISO 10303-21, application protocol AP214, units mm) contains 104,603 
+entities. Since no CAD kernel was available, a reader has been written for the present 
+work.  The  product  structure  has  been  rebuilt  from  the  PRODUCT, 
+PRODUCT_DEFINITION  and  NEXT_ASSEMBLY_USAGE_OCCURRENCE 
+entities,  and  the  placement  of  each  instance  has  been  obtained  from  its 
+ITEM_DEFINED_TRANSFORMATION as
+where  M is the 4 × 4 matrix of an AXIS2_PLACEMENT_3D. Each B-rep face has 
+been tessellated in its own surface parameters (plane, cylinder, cone, sphere, torus and 
+B-spline), its boundary loops have been mapped to the (u, v) plane, and the region 
+inside the loops has been triangulated. The mass properties of each closed mesh have 
+then been computed by summing signed tetrahedra formed by the origin and each 
+triangle (a, b, c):
+The second moments Sij have been evaluated in closed form for each tetrahedron. As a 
+check on the tessellation, the volume of every part has been recomputed with the origin 
+shifted; a closed, consistently oriented mesh gives the same volume for any origin. All 
+44 parts closed within 0.4% (Annexure B).
+3.2 General arrangement
+The coordinate system has its origin O at the centre of the shell. X is the direction of 
+travel, Y is the polar (rolling) axis, and Z is vertical. The general arrangement is shown 
+10
+
+===== PAGE 20 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+in the cut-away view of Fig. 3.1, the exploded view of Fig. 3.2 and the internal unit in 
+Fig. 3.3. The subsystems are listed in Table 3.1.
+Fig. 3.1 Isometric cut-away view of the Aegis 700, rendered from the STEP geometry.
+11
+
+===== PAGE 21 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 3.2 Exploded view showing the shell, the reaction-wheel group, the deck with electronics, 
+the trunnions, the pitch drive, the support structure and the pendulum.
+12
+
+===== PAGE 22 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 3.3 Internal unit without the shell: (a) front-left view and (b) rear view from below, 
+showing the 14T–20T–35T pitch train and the 36T/12T step-up of the reaction wheel.
+Table 3.1 Subsystems of the Aegis 700
+Subsystem Parts Key geometry (mm) Function
+Shell Two hemispheres, joiner 
+ring, 12 × M4
+Ø700 × 4 wall; ring r 
+340–346, z ±8
+Rolling body, enclosure
+Frame Main deck, 2 polar 
+trunnions, 4 rods, tie 
+ring, 4 ball transfers
+Deck Ø570 × 8 at z 40–
+48; rods Ø14 at r 240, z 
+52 to −196; tie ring r 
+230–250 at z −55; balls 
+Ø28, centres 328 mm 
+from O
+Carries the drive, 
+electronics and wheel; 
+locates on the shell
+Pitch drive Johnson motor, 14T, 20T 
+idler, 35T, 2 hanger 
+brackets
+Module 2; centre 
+distances 34 and 55
+Rotates the internal unit 
+relative to the shell
+Reaction 
+wheel
+Drum, spindle Ø12, 
+36T/12T, Johnson motor, 
+step-up mount
+Drum Ø240 × 42 at z 
+178–220; step-up 3:1
+Yaw (heading) control
+Pendulum Pivot shaft Ø12, 
+spherical hub, arm and 
+bob, cradle, 2 SLA
+Pivot at z −55; arm to z 
+−324; batteries 151 × 65 
+× 102
+Offset mass, battery 
+carrier
+Electronics ESP32 + MPU6050, 
+Raspberry Pi 3B+, 
+camera, 2 × BTS7960, 
+Rule 9 E-stop
+On the deck Sensing, control, power 
+switching
+3.3 Description of the subsystems
+Shell. The two hemispheres have an outer radius of 350 mm and an inner radius of 346 
+mm. They are joined at the equator by an aluminium ring of 6 mm radial thickness and 
+16 mm height, with twelve M4 countersunk screws through the upper hemisphere. The 
+13
+
+===== PAGE 23 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+shell has no bearing seat at the poles in the model; the trunnion pins end 1.5 mm short 
+of the inside of the ring.
+Frame. The main deck is a disc of 570 mm diameter and 8 mm thickness at z = 40–48 
+mm, with four Ø64 clearance holes. It is carried by the two polar trunnions, whose Ø16 
+pins lie on the Y axis, and by four Ø14 rods at a radius of 240 mm. The rods are tied 
+together at z = −55 mm by a ring and end in ball transfers with Ø28 balls. The ball 
+centres are 328.2 mm from O, leaving a running clearance of 3.8 mm to the inside of the 
+shell.
+Pitch drive. A Johnson geared motor lies with its axis along Y at (x, z) = (−60.9, 8.5) 
+mm. Its 14T pinion drives a 20T idler on a Ø8 shaft, which drives a 35T gear on the 
+pendulum pivot shaft at z = −55 mm. All three gears are of module 2. The overall ratio 
+is n = 35/14 = 2.5; the idler reverses the direction but does not change the ratio.
+Reaction wheel. An inverted aluminium drum of 240 mm diameter is carried on a 
+vertical Ø12 spindle. A second Johnson motor at x = −48 mm drives a 36T gear, which 
+meshes with a 12T pinion on the spindle; the wheel therefore runs at three times the 
+motor speed.
+Pendulum and power. The pendulum arm hangs from a spherical hub on the pivot 
+shaft and carries a cradle with two 12 V 7.2 Ah SLA batteries. The batteries supply the 
+motors through the two BTS7960 H-bridges, and the logic through a 5 V regulator.
+3.4 Verification of the torque path
+The torque path of the pitch drive as modelled (configuration A) is shown in Fig. 3.4(a). 
+The motor is fixed to the frame, and its output gear turns the pendulum about the pivot 
+shaft. The frame itself is free to turn about the polar axle, and the ball transfers can 
+transmit only forces normal to the shell, since the balls roll freely. Taking moments 
+about the polar axis Y for the complete internal assembly (frame plus pendulum), the 
+motor torque is internal and cancels:
+Hence no moment reaches the shell. In equilibrium, the combined centre of gravity of 
+the internal assembly hangs directly below O, whatever the motor does; the motor can 
+14
+
+===== PAGE 24 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+only swing the pendulum one way and the frame the other, and the robot rocks in place. 
+A drive of this kind cannot propel the robot.
+Fig. 3.4 Kinematic line diagrams: (a) configuration A as modelled, in which no moment reaches 
+the shell; (b) configuration B adopted in the present work, in which the output gear is fixed to 
+the shell.
+3.5 Corrected configuration (configuration B)
+In configuration B, shown in Fig. 3.4(b), all the parts of the model have been retained, 
+with the following changes, which are summarised in Table 3.2.
+1. Two pole bosses of 6061-T6 are bonded to the joiner ring at the poles. Each houses a 
+61902-2RS deep-groove ball bearing (15 × 28 × 7 mm), and the trunnion pins are 
+turned to Ø15 at the bearing seat. The internal unit is therefore carried by the shell on 
+the polar axis.
+2. The 35T output gear is bolted to the inboard face of the +Y pole boss, coaxial with the 
+polar axis. It is thus fixed to the shell.
+3. The 14T–20T train is mirrored about the original pivot level so that the 35T gear lies on 
+the polar axis, and the motor, the 14T pinion and the 20T idler are moved along Y into 
+the plane of the 35T gear (y ≈ 315 mm), the motor being carried on a bracket from the 
++Y trunnion. The centre distances of 34 mm and 55 mm are unchanged, and the motor 
+axis moves from (x, z) = (−60.9, +8.5) mm to (−60.9, −63.5) mm. The farthest point of 
+the relocated train is 328 mm from O, inside the 346 mm inner radius of the shell. Since 
+the parts move only along the polar axis and downwards, the pitch properties of Table 
+4.2 already include this change.
+15
+
+===== PAGE 25 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+4. The pendulum is locked to the frame by a pin through the hub and the hanger brackets. 
+The  frame  and  the  pendulum  together  form  the  internal  unit,  which  acts  as  one 
+pendulum of mass mi with its centre of gravity at Li below O.
+When the motor turns its pinion against the 35T gear, the reaction tilts the whole 
+internal unit by an angle θ relative to the vertical; the gravity moment mi g Li sin θ of 
+the internal unit is then transmitted to the shell through the gear and rolls it. The pitch 
+torque on the shell is
+where τm is the motor output torque and ηG the efficiency of the two meshes and 
+bearings (taken as 0.92).
+Table 3.2 Modifications adopted in configuration B and in the recommended 
+configuration B-R
+No. Modification Reason Configuration
+1 Pole bosses with 61902-2RS 
+bearings on the joiner ring
+Carry the internal unit on the 
+polar axis
+B, B-R
+2 35T gear fixed to the +Y pole boss Provide a torque path to the 
+shell
+B, B-R
+3 14T–20T train mirrored and moved 
+to the plane of the 35T gear (y ≈ 
+315 mm); motor at z = −63.5 mm
+Mesh with the 35T gear on the 
+polar axis
+B, B-R
+4 Pendulum locked to the frame Whole internal unit acts as the 
+pendulum
+B, B-R
+5 Batteries and cradle lowered by 60 
+mm on the arm
+Increase Li (Section 4.4) B-R
+6 35% lightening pockets in the G-10 
+deck
+Reduce mass above O B-R
+7 Idler shaft increased from Ø8 to 
+Ø12
+ASME B106.1M (Section 5.5) B-R
+8 Firmware current limit at 85% of 
+stall; 12 mm gear face 
+recommended
+Gear contact at stall (Section 
+5.4)
+B-R
+The sideways (roll) motion of the shell is not actuated in configuration B. Since the 
+internal unit can rotate relative to the shell only about Y, a sideways roll χ of the shell 
+carries the internal unit with it, and the low centre of gravity provides a restoring 
+moment mi g Li sin χ. The robot is steered only in yaw, by the reaction wheel. These 
+consequences are analysed in Chapters 5 and 6.
+3.6 Configuration diagram
+The  configuration  diagram  of  Fig.  3.5  shows  the  electrical  and  the  mechanical 
+configuration. The two SLA batteries, connected in parallel, supply the motors through 
+16
+
+===== PAGE 26 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+the RF emergency-stop module and the two BTS7960 H-bridges. The ESP32 closes the 
+torque loops at 1 kHz from the MPU6050 and the motor encoders, while the Raspberry 
+Pi processes the camera images and runs the route planner at 20 Hz. In the mechanical 
+chain, the pitch motor acts through the 14T–20T–35T train on the shell, and the wheel 
+motor acts through the 36T/12T step-up on the drum; the reaction of the drum acts on 
+the whole body and turns it in yaw through the contact friction.
+Fig. 3.5 Configuration diagram: electrical and control (upper) and mechanical (lower) 
+configuration of the Aegis 700 in configuration B.
+3.7 Two-dimensional drawings
+The orthographic views of the assembly are given in Fig. 3.6, and two sections through 
+the centre in Fig. 3.7. Section A–A is taken on the plane of travel (Y = 0) and shows the 
+reaction wheel, the deck, the pivot hub, the batteries and the pendulum bob. Section B–
+B is taken on the polar plane (X = 0) and shows the trunnions, the pitch gear train and 
+the pivot shaft. The balloon numbers are listed under the figure; the full list of parts is 
+given in the bill of materials (Table 4.3).
+17
+
+===== PAGE 27 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 3.6 Orthographic views (front, side and top) of the Aegis 700 with the principal dimensions 
+(mm).
+Fig. 3.7 Sections A–A (plane Y = 0) and B–B (plane X = 0) through the centre of the shell; cut 
+edges are drawn in heavy lines.
+18
+
+===== PAGE 28 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 4
+MATERIALS AND MASS PROPERTIES
+4.1 Selection of materials
+No materials were defined in the STEP file. They have therefore been selected with two 
+aims: to give adequate strength and stiffness to each part, and to keep the mass and the 
+centre of gravity of the frame low, since the frame lies above the centre and acts against 
+the pendulum. The selected materials and their properties are given in Table 4.1.
+Polycarbonate has been retained for the shell because of its transparency, its high impact 
+strength and its ductility (elongation at yield 6–7%) [58, 72]. Aluminium 6061-T6 has 
+been used for the machined and fabricated structural parts and for the reaction-wheel 
+drum. The main deck has been specified in G-10 glass-epoxy laminate, which is 31% 
+lighter than aluminium plate of the same size, is stiff and is an electrical insulator under 
+the electronics. AISI 1045 cold-drawn steel has been used for the shafts and the 12T 
+pinion,  free-cutting  brass  for  the  pitch  gears  (as  modelled,  Spur_Gear_Brass_14T), 
+PA66 for the 36T gear, ASTM A36 steel for the pendulum arm and bob, and 52100 
+steel for the ball-transfer balls. Bought-out items have been assigned their catalogue 
+masses; the SLA battery mass of 2.35 kg lies within the range of 2.26–2.45 kg given in 
+manufacturers’ data for 151 × 65 × 94 mm, 12 V 7.2 Ah units [73, 74].
+Table 4.1 Materials and properties (room temperature; minimum or typical values per the 
+cited specifications)
+Material
+Specificatio
+n
+ρ 
+(kg/m³)
+E 
+(GPa)
+Sy 
+(MPa)
+Su 
+(MPa) ν Used for
+Polycarbonat
+e 
+(moulding/ex
+trusion 
+grade)
+ASTM 
+D3935; 
+props per 
+D638/D790/
+D256
+1200 2.4 62 65 0.37 Shell 
+hemispheres
+Aluminium 
+alloy 6061-
+T6
+ASTM B209 
+(plate) / 
+B221 
+(extrusion) / 
+B211 (bar)
+2700 68.9 276 310 0.33 Joiner ring, 
+trunnions, rods, 
+tie ring, 
+brackets, cradle, 
+hub, drum
+Glass-epoxy 
+laminate G-
+10
+ASTM D709 
+Type I Grade 
+G-10
+1850 18.6 — 415 0.12 Main deck
+Carbon steel 
+AISI 1045 
+cold-drawn
+ASTM A108 
+(cold-
+finished bar)
+7850 205.0 530 625 0.29 Shafts, 12T 
+pinion
+Free-cutting ASTM 8500 97.0 310 385 0.31 14T, 20T, 35T 
+19
+
+===== PAGE 29 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Material
+Specificatio
+n
+ρ 
+(kg/m³)
+E 
+(GPa)
+Sy 
+(MPa)
+Su 
+(MPa) ν Used for
+brass 
+C36000 half-
+hard
+B16/B16M gears
+Polyamide 
+66 (nylon)
+ASTM 
+D4066 
+PA0121
+1140 2.9 — 83 0.39 36T gear
+Structural 
+carbon steel
+ASTM 
+A36/A36M
+7850 200.0 250 400 0.26 Pendulum arm 
+and bob
+Through-
+hardened 
+bearing steel 
+52100
+ASTM A295 7810 210.0 2030 2240 0.3 Ball-transfer 
+balls
+4.2 Mass properties
+For each part, the mass is m = ρV, and the inertia tensor about the shell centre O is 
+obtained from the tensor about the centroid by the parallel-axis theorem:
+The parts are grouped into the shell group (hemispheres, ring, pole bosses, bearings and 
+the 35T gear in configuration B), the frame and the pendulum. In configuration B, the 
+frame and the pendulum form the internal unit, of mass mi, whose centre of gravity lies 
+at a distance Li below O:
+4.3 Mass budget
+The mass budget has been evaluated for three cases (Table 4.2): (i) the model with 
+heavy materials (aluminium deck, steel drum); (ii) the model with the performance 
+materials of Table 4.1; and (iii) the recommended configuration B-R.
+Table 4.2 Mass budget and inertia properties for the three cases
+Quantity
+As modelled, 
+heavy 
+materials
+As modelled, 
+performance 
+materials
+Recommended 
+(B-R)
+Shell group ms (kg) 8.468 8.468 8.468
+Frame mf (kg) 17.073 10.817 9.569
+Pendulum group (kg) 7.452 7.452 7.452
+20
+
+===== PAGE 30 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Quantity
+As modelled, 
+heavy 
+materials
+As modelled, 
+performance 
+materials
+Recommended 
+(B-R)
+Internal unit mi (kg) 24.525 18.269 17.020
+Total M (kg) 32.992 26.737 25.488
+c.g. of internal unit below O, Li 
+(mm)
+0.3 53.6 79.6
+Ii,yy about O (kg·m²) 0.868 0.634 0.752
+Is,yy shell (kg·m²) 0.629 0.629 0.629
+Ib,zz whole robot (kg·m²) 1.164 1.053 1.002
+Frame c.g. z (mm) 85.8 45.7 45.9
+Pendulum-group c.g. z (mm) -197.7 -197.7 -240.6
+With heavy materials, the frame (17.1 kg, centre of gravity 86 mm above O) almost 
+exactly balances the pendulum group (7.5 kg, 198 mm below O), and the centre of 
+gravity  of  the  internal  unit  lies  only  0.3  mm  below  the  centre.  Such  a  robot  has 
+practically no pendulum moment and cannot be driven. With the performance materials, 
+the frame mass falls to 10.8 kg and Li rises to 53.6 mm.
+4.4 Effect of the mass distribution on the drive
+The pendulum moment available to drive the shell is mi g Li sin θ. For the as-modelled 
+distribution with performance materials, mi g Li = 9.61 N·m. As shown in Section 5.2, 
+this is not sufficient for the 7.0° ramp and the 7.4° seesaw of the track. Two changes 
+have therefore been made in the recommended configuration B-R. The batteries and the 
+cradle are lowered by 60 mm on the arm; the lowest corner of the cradle is then 328 mm 
+from O, which leaves 18 mm to the inside of the shell at every pitch angle, since a 
+rotation about Y does not change the distance from O. In addition, the deck is pocketed 
+to remove 35% of its mass (1.25 kg). Together these raise Li to 79.6 mm and mi g Li to 
+13.3 N·m, an increase of 38%.
+4.5 Bill of materials
+The bill of materials of the recommended configuration B-R is given in Table 4.3. The 
+masses of manufactured parts have been computed from the CAD volumes; those of 
+bought-out items are catalogue values.
+Table 4.3 Bill of materials (configuration B-R)
+Item Part Qty
+Material / 
+specification
+Mass 
+each 
+(kg)
+Total 
+(kg) Remarks
+1 Upper hemisphere 
+Ø700 × 4
+1 PC, ASTM D3935 3.646 3.646 —
+21
+
+===== PAGE 31 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Item Part Qty
+Material / 
+specification
+Mass 
+each 
+(kg)
+Total 
+(kg) Remarks
+2 Lower hemisphere 
+Ø700 × 4
+1 PC, ASTM D3935 3.775 3.775 —
+3 Equatorial joiner ring 1 6061-T6, ASTM 
+B209/B221
+0.555 0.555 —
+4 Pole bearing boss 
+(new)
+2 6061-T6, ASTM 
+B209/B221
+0.045 0.090 New (config. 
+B)
+5 Bearing 61902-2RS1 2 Bought-out 0.016 0.032 SKF, C = 4.36 
+kN
+6 Output gear 35T, m 2 1 C36000, ASTM B16 0.370 0.370 Moved to pole 
+boss
+7 Polar trunnion, pin 
+Ø16
+2 6061-T6, ASTM 
+B209/B221
+0.154 0.309 —
+8 Main deck Ø570 × 8 1 G-10, ASTM D709 2.319 2.319 35% 
+lightening 
+pockets
+9 Support rod Ø14 4 6061-T6, ASTM 
+B209/B221
+0.112 0.448 —
+10 Tie ring 1 6061-T6, ASTM 
+B209/B221
+1.136 1.136 —
+11 Ball-transfer housing 4 6061-T6, ASTM 
+B209/B221
+0.066 0.266 —
+12 Ball-transfer ball Ø28 4 52100, ASTM A295 0.090 0.359 —
+13 Drive hanger bracket 2 6061-T6, ASTM 
+B209/B221
+0.178 0.357 —
+14 Pitch motor, Johnson 
+12 V
+1 Bought-out 0.240 0.240 Grade A, 100 
+rpm
+15 Pinion 14T, m 2 1 C36000, ASTM B16 0.045 0.045 12 mm face 
+rec.
+16 Idler gear 20T, m 2 1 C36000, ASTM B16 0.099 0.099 12 mm face 
+rec.
+17 Idler shaft 1 1045 CD, ASTM 
+A108
+0.043 0.043 Ø12 
+recommended
+18 Pivot shaft Ø12 1 1045 CD, ASTM 
+A108
+0.103 0.103 Locked by pin
+19 Pivot hub 1 6061-T6, ASTM 
+B209/B221
+0.102 0.102 —
+20 Pendulum arm and 
+bob
+1 ASTM A36 1.913 1.913 —
+21 Battery cradle 1 6061-T6, ASTM 
+B209/B221
+0.634 0.634 Lowered 60 
+mm
+22 SLA battery 12 V 7.2 
+Ah
+2 Bought-out 2.350 4.700 Lowered 60 
+mm
+23 Reaction-wheel drum 
+Ø240
+1 6061-T6, ASTM 
+B209/B221
+2.420 2.420 —
+24 Wheel spindle Ø12 1 1045 CD, ASTM 
+A108
+0.117 0.117 2 × 6001-
+2RSH
+25 Pinion 12T, m 2 1 1045 CD, ASTM 
+A108
+0.024 0.024 —
+26 Gear 36T, m 2 1 PA66, ASTM D4066 0.045 0.045 —
+22
+
+===== PAGE 32 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Item Part Qty
+Material / 
+specification
+Mass 
+each 
+(kg)
+Total 
+(kg) Remarks
+27 Wheel motor, 
+Johnson 12 V
+1 Bought-out 0.240 0.240 Grade A, 300 
+rpm
+28 Step-up mount 1 6061-T6, ASTM 
+B209/B221
+0.339 0.339 —
+29 ESP32 + MPU6050 
+board
+1 Bought-out 0.030 0.030 —
+30 Raspberry Pi 3B+ 1 Bought-out 0.050 0.050 —
+31 USB wide-angle 
+camera
+1 Bought-out 0.040 0.040 —
+32 BTS7960 H-bridge 2 Bought-out 0.066 0.132 —
+33 Rule 9 RF E-stop 1 Bought-out 0.060 0.060 —
+34 Fasteners, wiring 1 Bought-out 0.450 0.450 Allowance
+Total 25.49
+23
+
+===== PAGE 33 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 5
+DESIGN CALCULATIONS
+5.1 Design basis and load cases
+All calculations are in SI units. The mass properties of configuration B-R (Table 4.2) 
+are used: M = 25.49 kg, ms = 8.47 kg, mi = 17.02 kg, Li = 0.0796 m and R = 0.35 m. 
+The loads are derived from the track, and the load cases are given in Table 5.1. The 
+factor  of  safety  is  defined  on  the  yield  strength  (or  on  the  endurance  strength  for 
+fatigue), and the minimum values adopted are 2.0 for running loads and 1.5 for the 
+landing load case, which occurs a few times per run.
+Table 5.1 Load cases derived from the track
+Case Description Basis Value
+LC1 Static weight M g 250 N
+LC2 Climbing the steepest feature (seesaw, 
+7.4°)
+M g R (sin γ + Crr) 12.3 N·m on the 
+shell
+LC3 Stall of the pitch motor n ηG Ts 13.8 N·m on the 
+shell
+LC4 Landing after the 0.8 ft drop Shell spring, Section 5.7 nL = 15 (3.8 kN)
+LC5 Side impact (cartons, gate) Impulse 3–4 N·s over 
+0.05 s
+3 g lateral on the 
+internal unit
+LC6 Reaction wheel at full speed, frame 
+pitching at 1.5 rad/s
+Gyroscopic moment Iw 
+ωw θe
+3.2 N·m
+5.2 Gradeability and torque requirement
+In steady motion up a slope γ, the shell torque must balance the weight component and 
+the rolling resistance, and this torque is supplied by the pendulum moment of the 
+internal unit:
+The maximum static gradeability is reached as θ → 90°:
+The rolling-resistance coefficient of the hard polycarbonate shell on the track board has 
+been taken as Crr = 0.012. For configuration B-R, mi Li/(M R) = 17.02 × 0.0796 / (25.49 
+× 0.35) = 0.152, so that γmax = 8.7°. For the as-modelled distribution with performance 
+24
+
+===== PAGE 34 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+materials it is 6.0°, and with heavy materials only 0.04°. The requirement for each 
+feature of the track is given in Table 5.2 and plotted in Fig. 5.1(a).
+Table 5.2 Torque requirement for the features of the track
+Feature
+Slope γ 
+(°)
+τreq 
+(N·m)
+Pendulum angle θ, 
+B-R (°)
+Pendulum angle θ, as 
+modelled (°)
+0.2 ft ramp 1.72 3.67 16.1 23.7
+0.4 ft ramp 3.49 6.38 28.7 44.2
+0.8 ft ramp 6.96 11.65 61.3 not possible (τreq > 9.46)
+Seesaw before 
+tipping
+7.35 12.25 67.2 not possible
+With  the  swing  limited  to  θmax =  80°,  the  pendulum  can  supply  13.1  N·m  in 
+configuration B-R and only 9.46 N·m as modelled. The as-modelled mass distribution 
+can therefore climb the 0.8 ft ramp and the seesaw only with the momentum carried into 
+them, which is not available at the end of the S-bend before the 0.8 ft ramp (Chapter 8).
+Fig. 5.1 Design checks: (a) shell torque needed for each track feature against the pendulum and 
+motor limits; (b) force–indentation of the shell on landing from the 0.8 ft drop.
+5.3 Selection of the motors
+Pitch motor. The motor is required to supply τreq/(n ηG) = 12.25/(2.5 × 0.92) = 5.33 
+N·m at low speed on the seesaw, and Crr M g R/(n ηG) = 0.46 N·m continuously at 
+cruising speed. A Johnson Grade-A 12 V geared motor of 100 rpm class has been 
+selected. Vendors list its rated torque as 103 N·cm [75, 76], and one lists a stall torque 
+of 700 N·cm [76]; another lists 235 N·cm for a similar unit [77]. In view of this spread, 
+a stall torque of Ts = 6.0 N·m (86% of the higher value) and a no-load speed of 110 rpm 
+have been used in the design, and a bench test before final acceptance is recommended. 
+The torque–speed relation of the DC motor is taken as linear:
+25
+
+===== PAGE 35 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+The shell-side capacity is then n ηG Ts = 13.8 N·m at stall, and the no-load shell speed is 
+ωnl/n = 4.61 rad/s, which corresponds to 1.61 m/s. Balancing the capacity against rolling 
+resistance gives a top speed of 1.49 m/s on the level. The seesaw requires 5.33 N·m 
+against the 6.0 N·m stall torque, a margin of 1.13; the continuous cruising torque of 
+0.46 N·m is 44% of the rated torque. The pitch motor is therefore adequate for the track, 
+but it operates close to stall on the 0.8 ft ramp and the seesaw.
+Wheel motor. A Johnson 12 V geared motor of 300 rpm class has been selected; its 
+rated output torque is listed as 5–7 kg·cm [78], and a stall torque of 1.8 N·m has been 
+used. Through the 36T/12T step-up (ratio 3), the drum receives
+5.4 Spur gears (Lewis and AGMA, with Hertz contact)
+All gears are of module m = 2 mm with a 20° pressure angle and a face width of b = 10 
+mm (from the model). The tangential load at the pitch circle and the Lewis bending 
+stress with the Barth velocity factor are [51, 53]
+where Y is the Lewis form factor and V the pitch-line velocity in m/s. The contact stress 
+is obtained from the AGMA pitting equation [54] with the elastic coefficient Cp and the 
+geometry factor I:
+26
+
+===== PAGE 36 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+The static contact limit has been taken as the Hertz pressure at which the maximum sub-
+surface shear stress (0.30 pmax for line contact) reaches the Tresca shear yield Sy/2, that 
+is, py = 1.67 Sy [29]. The results are given in Table 5.3 for the stall torque and for the 
+rated torque.
+Table 5.3 Gear calculations (m = 2 mm, φ = 20°, b = 10 mm)
+Mesh
+Wt at 
+stall (N) Y
+σ_b 
+(MPa)
+FOS bending, 
+stall / rated
+σ_H 
+(MPa)
+FOS contact, 
+stall / rated
+14T pinion / 20T 
+idler (C36000)
+429 0.277 79.4 3.9 / 22.7 533 0.97 / 2.35
+20T idler / 35T 
+output (C36000)
+429 0.322 68.3 4.5 / 26.4 429 1.21 / 2.92
+36T (PA66, 
+allowable 40 MPa) / 
+12T
+50 0.378 7.9 5.1 / 15.3 47 1.43 / 2.47
+12T pinion (1045) / 
+36T
+50 0.245 12.1 43.8 / 131 47 18.9 / 32.7
+All gears are safe in bending. In contact, the brass 14T/20T mesh reaches the static limit 
+(FOS 0.97) only if the pitch motor is held at full stall, whereas the factor of safety at the 
+rated torque is 2.35. Since the robot works near stall on the 0.8 ft ramp and the seesaw, a 
+firmware current limit at 85% of the stall current (giving FOS 1.15 at the limit with a 12 
+mm face) is recommended, together with a 12 mm face width for the 14T and 20T 
+gears.
+5.5 Shafts (ASME B106.1M)
+The shafts have been sized by the ASME B106.1M equation, which combines the fully 
+reversed bending moment M (fatigue, through the endurance strength Se) and the steady 
+torque T (static, through the yield strength Sy) [50–52]:
+The endurance strength is corrected by the Marin factors for a machined surface and for 
+size:
+27
+
+===== PAGE 37 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+with Se′ = 0.5 Su for steel. For 6061-T6, which has no endurance limit, the fatigue 
+strength of 96.5 MPa at 5 × 10⁸ cycles has been used. The design factor is ns = 2. The 
+landing case LC4 has been checked separately as a static case, σ = 32 M/(π d³) against 
+Sy. The results are given in Table 5.4.
+Table 5.4 Shaft calculations to ASME B106.1M (ns = 2)
+Shaft Material
+d 
+(mm
+)
+M 
+(N·m)
+T 
+(N·m)
+Se 
+(MPa) Kf
+d 
+required 
+(mm)
+Landing 
+σ (MPa), 
+FOS
+Flywheel 
+spindle 
+(rotating)
+AISI 1045 
+CD
+12 3.99 0.55 243 1.6 8.1 123, 4.3
+Pendulum 
+pivot shaft 
+(locked)
+AISI 1045 
+CD
+12 3.80 0 243 1.6 8.0 168, 3.2
+Idler shaft 
+(stationary, as 
+modelled)
+AISI 1045 
+CD
+8 10.27 0 254 1.4 10.5 204, 2.6
+Polar trunnion 
+pin (at bearing 
+seat)
+Al 6061-
+T6
+15 0.75 0 88 1.5 6.4 22.7, 
+12.2
+The moment on the spindle combines the gyroscopic moment of case LC6 with the gear 
+load acting 16 mm above the upper bearing; that on the pivot shaft is that of a simply 
+supported span of 104 mm carrying the pendulum group with a running factor of 2. The 
+idler shaft carries the resultant of the two mesh forces at stall, W = 2 Wt cos 30°/cos 20° 
+= 790 N, at an overhang of 13 mm from its bracket. It requires 10.5 mm, and the 
+modelled Ø8 shaft is therefore inadequate; a Ø12 shaft gives a factor of safety of 3.0 on 
+the required size and is adopted in configuration B-R. The other shafts are adequate.
+5.6 Rolling bearings (ISO 281)
+The basic rating life of a ball bearing is [55, 56]
+28
+
+===== PAGE 38 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Table 5.5 Bearing calculations
+Position Bearing
+C / C0 
+(kN)
+P 
+(N)
+N 
+(rpm)
+L10 (10⁶ 
+rev)
+L10h 
+(h)
+P0 
+landing 
+(N) s0
+Pole (2 off) 61902-2RS1 
+[79]
+4.36 / 
+2.24
+125 40 4.2 × 10⁴ 1.8 × 
+10⁷
+1252 1.79
+Spindle (2 
+off)
+6001-2RSH 
+[80]
+5.40 / 
+2.36
+83 900 2.8 × 10⁵ 5.1 × 
+10⁶
+253 9.3
+The equivalent load P on each pole bearing is half the weight of the internal unit with a 
+running factor of 1.5, and the speed is that of the shell at about 1.5 m/s. The spindle 
+bearings, 50 mm apart, carry the gyroscopic couple of case LC6 and the weight of the 
+spinning group. Both lives are very large; the governing criterion for the pole bearings 
+is the static safety factor in the landing case, s0 = 1.79, which is acceptable for a bearing 
+that does not rotate significantly during the impact.
+5.7 Shell
+Contact with the ground. The shell (E = 2.35 GPa, ν = 0.37) rolls on a board taken as 
+E = 9 GPa, ν = 0.30. The effective modulus, the Hertz contact radius and the peak 
+pressure under the static weight N = M g are [29]
+which  give  E*  =  2.14  GPa,  a  =  3.13  mm  and  p0 =  12.2  MPa,  well  below  the 
+compressive yield of polycarbonate.
+Local bending at the contact. For a concentrated load spread over a radius c on a thin 
+spherical shell, the local bending stress follows the Reissner solution in the form [34, 
+37]
+29
+
+===== PAGE 39 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+where γE = 0.5772. With t = 4 mm, ℓ = 20.9 mm, and for the static weight with c = a, 
+σ_b = 25.7 MPa, giving a factor of safety of 2.4 on the tensile yield strength of 62 MPa 
+[72].
+Landing after the 0.8 ft drop. The robot leaves the edge of the 0.244 m drop and lands 
+with a vertical velocity vz = √(2 g h) = 2.19 m/s, so that the energy to be absorbed is M 
+g h = 61.0 J. The shell is treated as a spring. For indentations up to about twice the wall 
+thickness, the Reissner point-load stiffness applies [34]:
+Beyond δ ≈ 2t, the indented cap inverts into a mirror-buckled dimple, and the force 
+grows only as the square root of the indentation (Pogorelov regime) [35, 36]:
+Solving gives δ_max = 25.2 mm and Pmax = 3.80 kN, a landing load factor nL = Pmax/(M 
+g) = 15.2 (Fig. 5.1(b)). The purely linear model would give 5.71 kN (n = 22.8), which is 
+an upper bound. In the post-buckled regime, the strain is concentrated in the circular 
+ridge of the dimple, whose width is of the order of √(Rt) = 37.4 mm and across which 
+the slope changes by 2α, with α = √(2δ/R) = 0.380 rad. The bending strain in the ridge is 
+therefore
+This exceeds the proportional limit of polycarbonate (about 2.6%) but is below its 
+tensile yield strain of 6–7% (ASTM D638 / ISO 527) [72], a factor of safety of 1.5 on 
+strain. Polycarbonate is ductile, with an elongation at break above 100%, so that the 
+shell will not crack on landing, but repeated landings at full speed may leave a shallow 
+witness mark. The internal parts have been designed for nL = 15 (case LC4). A falling-
+weight test on a shell coupon, to ASTM D5420, is recommended to confirm the margin.
+30
+
+===== PAGE 40 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+5.8 Polar trunnions and pins
+The trunnion web (22 × 14 mm section, 40 mm from the deck to the pin) carries the 
+lateral inertia load of case LC5, F = mi (3g)/2 = 250 N per trunnion, giving σ = M/Z = 
+8.9 MPa and a factor of safety of 31. The pin, Ø15 at the bearing seat, carries P0 = 1.25 
+kN in the landing case: the direct shear stress is 7.1 MPa (FOS 22 on 0.577 Sy), and the 
+bending stress at the seat is 22.7 MPa (FOS 12). The aluminium trunnions are therefore 
+adequate; a 1045 steel sleeve on the bearing seat is recommended only for wear.
+5.9 Support rods (column buckling)
+Each rod is a solid Ø14 bar of 6061-T6, 248 mm long, with rg = d/4 = 3.5 mm and a 
+slenderness ratio λ = L/rg = 70.9. The transition slenderness is
+Since λ > λ_t, the Euler formula applies (pinned ends):
+If the shell deflects by more than the 3.8 mm running clearance during a landing, two 
+ball transfers may share the load of the internal unit, F = mi g nL/2 = 1.25 kN, which 
+gives a factor of safety of 16.7 against buckling.
+5.10 Pendulum arm
+The arm is a 26 × 20 mm bar of ASTM A36. In configuration B-R, the batteries and the 
+cradle (5.33 kg) act at 0.246 m below the hub. The bending moment in pitch, with the 
+arm horizontal under gravity and an angular acceleration of 20 rad/s², is 19.4 N·m; the 
+lateral moment for case LC5 (3 g) is 38.7 N·m. The larger bending stress is 22.3 MPa 
+(lateral, about the 20 mm side), and the axial stress in the landing case is 1.5 MPa, 
+giving a combined factor of safety of 10.5 on Sy = 250 MPa.
+5.11 Main deck
+The G-10 deck, 8 mm thick and simply supported on a 240 mm radius by the rods, 
+carries the reaction-wheel group and its mount (about 3.2 kg) at 3 g as a central patch 
+load of 94 N on a radius of 24 mm. The maximum stress for a simply supported circular 
+plate [38] is
+31
+
+===== PAGE 41 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+which gives a factor of safety of 166 on the flexural strength. The 35% lightening 
+pockets  of  configuration  B-R  (Section  4.4)  can  therefore  be  made  without  loss  of 
+strength, provided that a 20 mm land is kept around each mounting hole.
+5.12 Equatorial joint
+In the landing case, the internal unit transmits mi g nL = 2.5 kN through the pole bosses 
+into the joiner ring, and the ring passes it to the hemispheres through the screws. Taking 
+four of the twelve M4 screws near each pole as effective, the shear force per screw is 
+313 N. With the tensile stress area As = 8.78 mm² and property class 8.8 (Su = 800 MPa, 
+Sy = 640 MPa) [70], τ = 35.7 MPa, a factor of safety of 10.4 on 0.577 Sy. The bearing 
+stress on the 4 mm polycarbonate wall is
+which gives a factor of safety of 3.2; with metal washers or bonded inserts that spread 
+the load over three times the area, the factor of safety rises to 9.5. Washers or inserts are 
+recommended, because polycarbonate creeps under sustained bearing stress.
+5.13 Reaction wheel
+Stresses. For a thin rotating rim, the hoop stress is σ_θ = ρ ω² r². At the maximum speed 
+of 94.2 rad/s (900 rpm) and r = 0.12 m, σ_θ = 0.35 MPa, a factor of safety of about 800 
+on Sy. The burst speed (σ_θ = Su) is 27,000 rpm.
+Critical speed. The drum overhangs the upper spindle bearing by 45 mm. Treating the 
+spindle as a cantilever with k = 3EI/a³ = 6.9 MN/m and the drum mass of 2.42 kg, the 
+first critical speed is √(k/m) = 1685 rad/s (16,100 rpm), which is 18 times the maximum 
+running speed.
+Momentum and yaw authority. The spinning group (drum, spindle and pinion, 2.56 
+kg) has Iw = 0.0227 kg·m², obtained from the mesh of the drum. At the maximum speed, 
+its angular momentum is H = Iw ωw = 2.14 N·m·s and its kinetic energy 101 J. The body 
+can turn only if the reaction torque exceeds the drilling friction moment of the contact. 
+For a Hertzian contact with coefficient of friction μ [29],
+32
+
+===== PAGE 42 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+With μ = 0.35, N = 250 N and a = 3.13 mm, Ms = 0.16 N·m. The available wheel torque 
+of 0.552 N·m therefore exceeds the break-away moment by a factor of 3.4, and the net 
+yaw acceleration of the body (Ib′ = Ib,zz − Iw = 0.98 kg·m²) is
+This is modest, and it limits the speed in the bends (Chapter 8). The wheel is brought 
+back towards zero speed with a torque below Ms, so that the body does not turn while 
+the wheel is desaturated.
+5.14 Battery
+The two 12 V 7.2 Ah SLA batteries are connected in parallel, giving 14.4 Ah and a 
+nominal 172.8 Wh. The capacity of an SLA battery falls with the discharge current. 
+From the manufacturer’s data for the WP7.2-12 (6.12 Ah at the 5 h rate of 1.22 A; 3.24 
+Ah at 7.2 A to 9.6 V) [74], the Peukert exponent is [81]
+The internal resistance is about 22–28 mΩ per battery [73, 74], or about 12.5 mΩ for the 
+pair, so that the voltage sag at the peak current of 17.8 A found in the simulation is 
+about 0.2 V. The energy per run and the number of runs per charge are evaluated in 
+Section 8.8 from the simulated current.
+5.15 Summary of the design calculations
+The factors of safety are summarised in Table 5.6.
+Table 5.6 Summary of the design checks for configuration B-R
+Element Criterion Value Required Status
+Gradeability γmax vs. 7.4° seesaw 8.7° > 7.4° Adequate (as modelled: 
+6.0°, inadequate)
+Pitch motor Ts vs. 5.33 N·m on 
+seesaw
+6.0 N·m 
+(1.13)
+> 1.0 Adequate, near stall on 
+slopes
+14T/20T gears Bending / contact at 
+stall
+3.9 / 0.97 2.0 / 1.0 Current limit and 12 mm 
+face
+Other gears Bending / contact at ≥ 4.5 / ≥ 1.21 2.0 / 1.0 Adequate
+33
+
+===== PAGE 43 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Element Criterion Value Required Status
+stall
+Spindle, pivot 
+shaft
+ASME B106.1M size 8.1, 8.0 mm 
+needed 
+vs. 12
+— Adequate
+Idler shaft ASME B106.1M size 10.5 mm 
+needed vs. 8
+— Ø12 adopted
+Pole bearings s0 in landing 1.79 ≥ 1.0 Adequate
+Shell, static Local bending 2.4 2.0 Adequate
+Shell, landing Ridge strain vs. yield 
+strain
+4.1% vs. 6% 
+(1.5)
+1.5 Adequate; test to ASTM 
+D5420
+Trunnions, pins Bending, shear ≥ 12 2.0 Adequate
+Support rods Euler buckling 16.7 3.0 Adequate
+Pendulum arm Combined stress 10.5 2.0 Adequate
+Main deck Plate bending 166 2.0 Adequate, pockets 
+allowed
+Joint screws / 
+PC bearing
+Shear / bearing 10.4 / 3.2 2.0 Washers recommended
+Reaction wheel Hoop stress; critical 
+speed
+800; 18 × 
+speed
+2.0; 1.3 Adequate
+Yaw authority Tw,max / Ms 3.4 > 1 Adequate, limits bend 
+speed
+34
+
+===== PAGE 44 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 6
+MATHEMATICAL MODELLING
+6.1 Coordinates and assumptions
+The robot is modelled as two rigid bodies: the shell group (mass ms, inertia Is about Y) 
+and the internal unit (mass mi, centre of gravity at Li below O, inertia Ii about Y through 
+O). The shell rolls without slip on the ground with rotation φ, so that the forward speed 
+is v = R φe. The internal unit turns about the polar axis through an absolute angle θ from 
+the vertical. The motor torque τP acts between the two bodies, as a torque on the relative 
+coordinate θ + φ. The sideways roll of the whole robot is χ, and its heading is h, with 
+yaw rate r = ḣ. The following assumptions have been made: the shell and the internal 
+unit are rigid except in the landing calculation; gear backlash and bearing friction are 
+neglected; the contact obeys Coulomb friction; and the pitch, roll and yaw motions are 
+coupled only through the gyroscopic moment of the reaction wheel and through the 
+kinematics of the path. The symbols and values are listed in Annexure A.
+6.2 Lagrangian and equations of motion in the pitch plane
+The kinetic and potential energies of the system in the pitch plane are
+where Ii = mi Li² + Ii,G is the inertia of the internal unit about the polar axis. Applying 
+Lagrange’s equations with the generalised forces Q_φ = τP − τrr − M g R sin γ and Q_θ 
+= τP gives
+The last term is the gyroscopic moment of the reaction wheel (Section 6.4). In matrix 
+form,  M(q)q|  +  C(q, qe )qe  +  G(q) =  BτP with q = [φ, θ]ᵀ and  B = [1, 1]ᵀ. The rolling 
+resistance is
+The free body diagrams of the complete robot, the shell and the internal unit are shown 
+in Fig. 6.1. Taking moments about the contact point C for the complete robot gives the 
+35
+
+===== PAGE 45 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+first equation; taking moments about O for the internal unit gives the second. The pin 
+reactions Rx and Rz act at O and do not appear in either equation.
+Fig. 6.1 Free body diagrams in the pitch plane: (a) complete robot on a slope γ, (b) shell with the 
+output gear, (c) internal unit.
+6.3 Steady motion and slope limits
+In steady motion at constant speed (φ| = θ| = 0, θe = 0), the second equation gives τP = mi 
+g Li sin θ, and the first gives τP = τrr + M g R sin γ. Hence
+which leads to the gradeability of Section 5.2. If the internal unit is held at a constant 
+angle θ (θe = θ| = 0), the two equations give the corresponding acceleration on the level:
+For configuration B-R at θ = 80°, a = 1.25 m/s², neglecting rolling resistance.
+6.4 Roll (passive) and gyroscopic coupling
+The internal unit cannot rotate relative to the shell about the X axis. A sideways roll χ 
+therefore moves the whole robot, and the low centre of gravity of the internal unit 
+provides the restoring moment. The free body diagram is shown in Fig. 6.2(a). The 
+equation of motion is
+where H = Iw (ωw + r) is the angular momentum of the reaction wheel about the body 
+vertical, and c represents the rolling resistance in roll. The sideways velocity is w = R χe. 
+36
+
+===== PAGE 46 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+The right-hand side and the term −H χe in the pitch equation form a gyroscopic pair that 
+exchanges energy between pitch and roll without dissipating it. For configuration B-R, 
+Icr = 4.56 kg·m² and the natural frequency of roll is
+6.5 Yaw by the reaction wheel
+The motor of the wheel applies Tw to the drum and −Tw to the body. The free body 
+diagram is shown in Fig. 6.2(b) and (c). With r the yaw rate of the body, ωw the speed of 
+the drum relative to the body, and the drilling friction Ms of Section 5.13,
+When the body is not turning (r = 0), it remains at rest as long as |Tw| ≤ Ms (stick); it 
+begins to turn only when |Tw| > Ms (slip). The heading changes as ḣ = r, and the robot 
+rolls in the direction of its heading.
+Fig. 6.2 Free body diagrams for (a) passive roll with the gyroscopic moment, (b) yaw by the 
+reaction wheel against the drilling friction, and (c) the Hertzian contact pressure that produces 
+the drilling moment.
+6.6 Drop and landing
+At the edge E of a step of height h, the robot pivots about E until it leaves the edge (Fig. 
+6.3(a)):
+37
+
+===== PAGE 47 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+It then lands with a vertical velocity of about √(2gh), and the shell absorbs the energy as 
+described in Section 5.7 (Fig. 6.3(b)). In the simulation, the forward speed is reduced by 
+15% at landing, and the internal unit receives the corresponding pitch impulse.
+Fig. 6.3 Free body diagrams for (a) rolling off the edge of a step and (b) the landing, in which 
+the shell acts as a nonlinear spring.
+6.7 Seesaw and impacts
+The seesaw is modelled as a plank of 16 kg·m² inertia pivoted at its centre, loaded by 
+the weight of the robot at its current position, with stops at ±7.4°. Impacts with the 
+cartons,  the  cones  and  the  obstacle  pendulum  are  treated  as  instantaneous,  with  a 
+coefficient of restitution e along the contact normal n [33]:
+where meff includes the rotation of the struck body and Δu is the change in the forward 
+speed of the robot. The forward and sideways parts of Δv change φe and χe respectively.
+6.8 Motor and battery model
+For each motor, the output torque τ and speed ω are converted to the motor shaft 
+through the gear ratio, and the electrical power is
+38
+
+===== PAGE 48 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+with Kt = 0.667 N·m/A and Ra = 1.33 Ω for the pitch motor, and Kt = 0.15 N·m/A and 
+Ra = 1.2 Ω for the wheel motor (at their output shafts). The electronics draw a constant 
+6.5 W. The battery current is the total power divided by the pack voltage of 12.4 V.
+6.9 Linearised form
+For small θ about the upright position, on the level, with the roll and yaw motions 
+uncoupled, the pitch equations become
+with a11 = M R² + Is, a12 = mi Li R and a22 = Ii. Choosing the state x = [φe, θ, θe]ᵀ and the 
+input u = τP, the state equation is ẋ = A x + B u with
+For configuration B-R, a11 = 3.752 kg·m², a12 = 0.474 kg·m², a22 = 0.752 kg·m², Δ = 
+2.596 (kg·m²)² and mi g Li = 13.28 N·m, so that
+The open-loop poles are s = 0 and s = ±j4.38 rad/s, the latter being the natural frequency 
+of the internal unit swinging against the free shell. The controllability matrix [B, AB, 
+A²B] has rank 3, so that the pitch plant is controllable. The transfer functions from the 
+pitch torque to the angle of the internal unit and to the forward speed are
+39
+
+===== PAGE 49 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+The zeros of Gv lie at s = ±j√(mi g Li/(a22 − a12)) = ±j6.92 rad/s. Since a22 > a12 in this 
+design, the zeros are on the imaginary axis and not in the right half-plane, and the speed 
+response does not start in the wrong direction. This is a significant difference from long-
+pendulum robots, in which a12 > a22 and the plant is non-minimum phase. For the as-
+modelled mass distribution, the open-loop poles are at ±j3.99 rad/s and the zeros at 
+±j5.74 rad/s.
+40
+
+===== PAGE 50 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 7
+CONTROLLER DESIGN AND STABILITY ANALYSIS
+7.1 Control architecture
+The controller is a cascade of three loops. An outer speed loop (PI) computes the 
+reference angle θref of the internal unit from the speed error, with a feedforward of the 
+slope. An inner loop (PD with gravity compensation) computes the pitch torque. A 
+heading loop computes the yaw-rate command for the reaction wheel from a look-ahead 
+point on the route, and a yaw-rate loop computes the wheel torque. The planner, running 
+at 20 Hz, sets the speed command from the curvature of the route and times the crossing 
+of the pendulum gate.
+7.2 Control laws
+The speed loop and the slope feedforward are
+and the pitch torque is
+limited by the motor envelope of Section 5.3 and by a rate limit of 0.5 N·m per 
+millisecond. The gains are Kv = 0.9 rad·s/m, Ki = 0.3 rad/m, Kp = 120 N·m/rad and Kd = 
+25 N·m·s/rad. The heading and yaw laws are
+where hdes points to a look-ahead point La = 0.6 + 0.6u metres ahead on the route, κ is 
+the curvature there, Kh = 2.0 s ¹ and K⁻ r = 5 s ¹. When the yaw command is small and⁻  
+the body is at rest, the wheel is desaturated with a torque below Ms.
+7.3 Closed-loop state equation
+Linearising the control laws (sin θref ≈ θref) and adding the integral state ξ = ∫(v* − v) dt, 
+the pitch torque becomes u = Kx + Kr v* with x = [φe, θ, θe, ξ]ᵀ:
+41
+
+===== PAGE 51 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+The closed-loop poles of configuration B-R are s = −30.7, −3.68, −1.17 and −0.544 s ¹.⁻  
+All are real and negative, so that the loop is stable and non-oscillatory. For the as-
+modelled  mass  distribution,  the  poles  are  −37.6,  −4.21  and  −0.48  ±  j0.35,  with  a 
+minimum damping ratio of 0.81.
+7.4 Root locus
+The root loci are shown in Fig. 7.1. In panel (a), all the gains are multiplied by a 
+common factor k from 0 to 3; in panel (b), Kd is varied from 0 to 100 with the other 
+gains at their nominal values; and in panel (c), the heading loop is shown for speeds 
+from 0.3 to 1.5 m/s. For every gain shown, the poles remain in the left half-plane. The 
+slowest pitch pole moves towards the origin as the gains are reduced, which lengthens 
+the settling time; the heading loop has a damping ratio of 0.82 at 0.5 m/s, 0.72 at 1.0 m/s 
+and 0.63 at 1.35 m/s.
+Fig. 7.1 Root locus of (a) the pitch loop with all gains scaled by k, (b) the pitch loop with Kd 
+varied, and (c) the heading loop with speed.
+7.5 Frequency response and step response
+The loop transfer function at the torque input, L(jω) = −K(jωI −  A_aug) ¹⁻ B_aug, is 
+plotted in Fig. 7.2 together with the step response of the speed loop. The results are 
+given in Table 7.1. The gain crossover occurs at 36.6 rad/s with a phase margin of 83°. 
+The corresponding delay margin is
+which is 40 times the 1 ms period of the torque loop. For a speed step of 1 m/s, the 
+linearised loop rises (10–90%) in 1.14 s, overshoots by 17% and settles within 2% in 
+7.3 s; the internal unit swings to a peak of 42° during the acceleration.
+42
+
+===== PAGE 52 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 7.2 Loop gain and phase at the torque input, and the step response of the speed loop, for the 
+recommended and the as-modelled mass distributions.
+Table 7.1 Linear analysis of the pitch loop
+Quantity Configuration B-R
+As modelled (performance 
+materials)
+Open-loop poles 0, ±j4.38 0, ±j3.99
+Zeros of Gv ±j6.92 (minimum phase) ±j5.74 (minimum phase)
+Closed-loop poles −30.7, −3.68, −1.17, −0.544 −37.6, −4.21, −0.48 ± j0.35
+Crossover, phase margin 36.6 rad/s, 83.4° 43.2 rad/s, 84.3°
+Delay margin 40 ms 34 ms
+Step: rise, overshoot, settling 
+(2%)
+1.14 s, 17%, 7.3 s 1.57 s, 21%, 8.6 s
+7.6 Heading loop and gate timing
+Linearising the heading loop about straight motion at speed u, with the lateral error e, 
+the heading error eh and the yaw rate r as states, gives
+whose eigenvalues are plotted in Fig. 7.1(c). The non-linear limits of the wheel (torque 
+0.552 N·m, speed 900 rpm, break-away moment 0.16 N·m) are not included in this 
+linear analysis; they are included in the simulation. At the pendulum gate, the planner 
+predicts the motion of the bob for 7 s ahead and selects, from 1.35 m/s downwards, the 
+highest cruising speed for which the robot passes through the swept zone of the drum 
+while the drum is on the far side of the lane; the robot crosses on the right-hand side of 
+the lane, at X ≈ 1.25 m.
+43
+
+===== PAGE 53 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+7.7 Passive roll and the gyroscope
+The effect of the reaction wheel on the coupled pitch–roll motion is shown in Fig. 7.3. 
+As the speed of the wheel rises to 900 rpm, the roll-type mode falls from 1.71 to 1.64 
+rad/s and the pitch-type mode rises from 4.20 to 4.39 rad/s; the modes separate but 
+remain stable. A side impulse of 3 N·m·s produces a roll of about 20°, which decays 
+slowly because the only damping is the rolling resistance; the spinning wheel has little 
+effect on the amplitude.
+Fig. 7.3 Passive roll: natural frequencies of the coupled pitch–roll modes against wheel speed, 
+and the roll response to a side impulse.
+44
+
+===== PAGE 54 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 8
+SIMULATION RESULTS AND DISCUSSION
+8.1 Simulation set-up
+The non-linear model of Chapter 6, with the controller of Chapter 7, has been integrated 
+with a time step of 1 ms over the complete track of Fig. 1.1. The route is a centripetal 
+Catmull–Rom spline through the lanes of cones, over the centre of each ramp and the 
+seesaw, down the right-hand line of the carton field, and through the right-hand side of 
+the  pendulum  gate.  The  motor  envelopes,  the  stick–slip  of  the  yaw  contact,  the 
+gyroscopic coupling, the seesaw dynamics and the impacts are included. Two cases 
+have  been  run  with  identical  controllers:  the  as-modelled  mass  distribution  with 
+performance materials (configuration B), and the recommended configuration B-R. The 
+parameters are listed in Annexure A.
+8.2 Overall results
+The as-modelled mass distribution climbs the 0.2 ft and 0.4 ft ramps but stalls at the 
+foot of the 0.8 ft ramp (Y = 23.7 m). The internal unit reaches its 80° limit, the 
+pendulum moment of 9.46 N·m is less than the 11.65 N·m needed, and the robot 
+remains there until the end of the 150 s run (Fig. 1.1). Configuration B-R completes the 
+course; its events are listed in Table 8.1, and the principal results of both cases in Table 
+8.2.
+Table 8.1 Events in the run of configuration B-R
+Time (s) Distance (m) Event
+10.2–12.1 12.1–14.1 Climbs the 0.2 ft ramp at 0.92 m/s
+12.3 14.3 Lands the 0.2 ft drop at 1.49 m/s (vertical 1.08 m/s)
+18.3–21.5 18.4–20.4 Climbs the 0.4 ft ramp; slowest 0.39 m/s
+21.7 20.7 Lands the 0.4 ft drop at 1.70 m/s (vertical 1.55 m/s)
+27.5–35.9 24.8–26.8 Climbs the 0.8 ft ramp near stall; slowest 0.12 m/s
+36.3 27.1 Lands the 0.8 ft drop at 2.03 m/s (vertical 2.19 m/s)
+43.2–53.1 34.5–36.6 Climbs the seesaw near stall; slowest 0.18 m/s
+53.6 36.7 Seesaw tips and lands
+63.1, 64.8, 
+67.0
+45.2, 47.6, 50.6 Strikes three carton boxes (3.3, 3.7 and 3.3 N·s); back on line 
+after 0.6, 0.8 and 1.6 s
+69.7–80.4 54.0–57.8 Slows and waits for a clear window at the pendulum gate
+80.4–83.0 57.8–60.6 Timed run through the gate at up to 1.35 m/s; no contact, 0.33 
+m clear of the post
+88.7 64.5 Stops beyond the finish line
+45
+
+===== PAGE 55 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Table 8.2 Principal results of the simulation
+Quantity As modelled (B) Recommended (B-R)
+Outcome Stalls at the foot of the 0.8 ft 
+ramp
+Completes the course
+Time to the finish — 88.7 s
+Path length, average speed 25.4 m in 150 s 64.6 m, 0.72 m/s
+Peak speed 1.72 m/s 1.98 m/s (after the 0.8 ft 
+drop)
+Peak internal-unit angle 80° (limit) 68°
+Peak pitch torque 13.8 N·m (motor limit) 13.8 N·m (motor limit)
+Time at the motor limit — 35 s
+Hits none (stopped) 3 cartons; gate passed 
+without contact
+Peak lateral error, heading error — 0.27 m, 21°
+Peak roll angle, sideways speed — 10.2°, 0.12 m/s
+Battery energy 8.07 kJ (wasted in stall) 5.74 kJ (1.59 Wh)
+Peak battery current 16.6 A 17.8 A
+8.3 Potential and total energy
+The potential and total energy are plotted against distance in Fig. 8.1. The potential 
+energy rises on each ramp, falls at each drop, and reaches its maximum of 74 J on the 
+seesaw, just before it tips. The total energy peaks at 111 J just after the 0.8 ft drop, when 
+the kinetic energy is at its largest (101 J at 1.98 m/s). The grey line shows the as-
+modelled distribution, whose potential energy stops increasing at the foot of the 0.8 ft 
+ramp.
+Fig. 8.1 Potential and total energy against distance.
+46
+
+===== PAGE 56 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+8.4 Energy spent
+The energy drawn from the battery is plotted in Fig. 8.2, split into the pitch motor, the 
+wheel motor and the electronics. Of the 5.74 kJ drawn in a run, 2.63 kJ is taken by the 
+pitch motor, 2.52 kJ by the wheel motor and 0.58 kJ by the electronics. Only 0.26 kJ 
+appears as mechanical work at the motor shafts; 4.29 kJ is dissipated as copper loss. 
+This is because both motors spend long periods near stall: the pitch motor on the 0.8 ft 
+ramp and the seesaw, and the wheel motor in the bends, where it repeatedly applies its 
+full torque to overcome the drilling friction. The as-modelled distribution draws 8.07 kJ 
+in 150 s while making no progress beyond the 0.8 ft ramp.
+Fig. 8.2 Energy drawn from the battery against distance, by consumer, with the as-modelled 
+case for comparison.
+8.5 Velocities
+The velocities are plotted in Fig. 8.3. The forward speed follows the command on the 
+straights and reaches 1.98 m/s after the 0.8 ft drop. It falls to 0.12 m/s on the 0.8 ft ramp  
+and 0.18 m/s on the seesaw, where the pitch motor is at its limit; these two climbs take 
+8.4 s and 9.9 s. The sideways velocity remains below 0.12 m/s. It is excited by the 
+gyroscopic moment when the internal unit pitches while the wheel is spinning, and by 
+the carton hits. The yaw rate follows its command within the limit set by the wheel 
+torque,  and  reaches  24°/s  in  the  S-bends;  the  wheel  reaches  822  rpm,  91%  of  its 
+maximum.
+47
+
+===== PAGE 57 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 8.3 Velocities against distance: forward speed, sideways velocity, angular velocities of the 
+internal unit, yaw rate and rotational speeds.
+8.6 Torques
+The torques are plotted in Fig. 8.4. The pitch torque reaches the motor limit of 13.8 N·m 
+on the 0.8 ft ramp and the seesaw, and briefly at the start and in the gate run. The angle 
+of the internal unit follows its reference within a few degrees except at these limits, 
+where it holds at 60–68°; after each drop, the motor brakes the swing of the internal unit 
+within one cycle. The torque of the reaction wheel is frequently at its limit of 0.55 N·m 
+in the bends, and is held between ±0.16 N·m (the break-away moment) while the wheel 
+is being desaturated on the straights. The pitch-motor current reaches 9.0 A and the 
+wheel-motor current 12.0 A; the RMS current of the pitch motor is 4.3 A.
+48
+
+===== PAGE 58 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 8.4 Torques against distance: pitch torque and motor envelope, angle of the internal unit, 
+reaction-wheel torque, and motor and battery currents.
+8.7 Stability, response and settling
+The tracking errors and the roll angle are plotted in Fig. 8.5. The lateral error remains 
+within ±0.27 m, the largest values occurring at the S-bend before the 0.8 ft ramp and at 
+the line-up for the gate, where the yaw authority of the wheel is the limiting factor. Each 
+carton hit pushes the robot 0.05–0.09 m/s sideways; the passive roll then returns it, and 
+the robot is back within the ±8 cm band 0.6–1.6 s after the hit. The roll angle reaches 
+10.2° and decays without control action, as predicted by the linear analysis of Section 
+7.7. The pitch tracking error is small except while the motor is at its limit.
+49
+
+===== PAGE 59 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 8.5 Stability, response and settling against distance: lateral error, heading error, roll angle 
+and pitch tracking error.
+8.8 Battery and power requirement
+The battery power is plotted in Fig. 8.6. The average power over the run is 64 W (5.2 A 
+at 12.4 V), and the peak is 219 W (17.8 A). One run takes 0.129 Ah. At the average 
+current of 2.6 A per battery, the Peukert relation of Section 5.14 gives an effective 
+capacity of 4.68 Ah per battery, or 9.4 Ah for the pair. Limiting the depth of discharge 
+to 50% for cycle life, the pair gives about 36 complete runs per charge. A single 12 V 
+7.2 Ah battery would give about 14 runs, but would halve the battery mass on the 
+pendulum and reduce Li, which is not acceptable (Section 4.4). The two batteries are 
+therefore retained, and their mass is used to advantage as the pendulum.
+50
+
+===== PAGE 60 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+Fig. 8.6 Battery power along the run and the number of runs per charge for alternative SLA 
+arrangements.
+8.9 Discussion
+The results confirm the findings of the design calculations. First, the torque path of the 
+model has to be corrected before the robot can move at all. Second, once corrected, the 
+mass distribution of the model gives too small a pendulum moment for the steepest 
+features of the track, and the robot stalls at the 0.8 ft ramp; the momentum available 
+after the preceding S-bend is not enough to carry it over. Third, with the batteries 
+lowered and the deck lightened, the robot completes the course, but the pitch motor still 
+works at its limit for about 35 s of the 89 s run, and most of the battery energy is lost as 
+heat in the windings. Finally, steering by the reaction wheel alone is adequate but slow, 
+because the net yaw acceleration is only 0.40 rad/s², and it accounts for almost half of 
+the energy drawn.
+51
+
+===== PAGE 61 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 9
+CONCLUSIONS
+The following conclusions have been drawn from the present work.
+1. The  supplied  STEP  assembly  has  been  interrogated  without  a  CAD  kernel.  The 
+volumes, centroids and inertia tensors of all 44 parts have been obtained, with a closure 
+error below 0.4%.
+2. As modelled, the pitch motor acts only between the frame and the pendulum, the frame 
+turns freely on the polar axle, and the ball transfers carry only radial forces. No moment 
+can reach the shell, and the robot can only rock in place. The drive has been corrected 
+(configuration B) by fixing the 35T output gear to the shell through new pole bosses 
+carrying 61902-2RS bearings and by locking the pendulum, so that the whole internal 
+unit acts as the pendulum.
+3. The choice of materials decides whether the robot can be driven. With an aluminium 
+deck and a steel drum, the centre of gravity of the internal unit lies only 0.3 mm below 
+the centre; with a G-10 deck and an aluminium drum it lies 53.6 mm below, giving a 
+gradeability of 6.0°, which is less than the 7.0° of the 0.8 ft ramp and the 7.4° of the 
+seesaw.
+4. Lowering the batteries by 60 mm and pocketing the deck (configuration B-R) gives Li = 
+79.6 mm, M = 25.5 kg and a gradeability of 8.7°. The pitch motor (Johnson 100 rpm 
+class, 6.0 N·m stall assumed) then supplies the 5.33 N·m needed on the seesaw with a 
+margin of 1.13.
+5. The shafts, bearings, gears, structure and shell satisfy ASME B106.1M, ISO 281, the 
+Lewis/AGMA  methods  and  the  shell  theories  with  the  minimum  factors  of  safety 
+adopted, except that the Ø8 idler shaft must be increased to Ø12 and the 14T/20T brass 
+mesh reaches its static contact limit at full stall; a current limit and a 12 mm face are 
+recommended.
+6. On landing from the 0.8 ft drop, the shell absorbs 61 J by forming a post-buckled 
+dimple 25 mm deep; the peak force is 3.8 kN (load factor 15) and the ridge strain 4.1%, 
+below the 6% yield strain of polycarbonate.
+7. The linearised pitch plant is controllable and minimum-phase (zeros at ±j6.92 rad/s). 
+The closed loop is stable with real poles, a phase margin of 83° and a delay margin of 
+40 ms; the speed step settles in 7.3 s.
+8. In simulation, configuration B-R completes the 64.6 m path in 88.7 s, strikes three 
+cartons and recovers each time within 1.6 s, and crosses the pendulum gate by timing 
+52
+
+===== PAGE 62 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+without contact. A run draws 1.59 Wh, so that the two SLA batteries provide about 36 
+runs to 50% depth of discharge.
+53
+
+===== PAGE 63 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+CHAPTER 10
+RECOMMENDATIONS AND FUTURE SCOPE
+10.1 Recommendations for improvement
+1. Implement configuration B in the CAD model. Add the pole bosses and bearings, 
+move the 35T gear to the +Y pole boss, mirror the 14T–20T train and move it, with the 
+motor, into the plane of the 35T gear, and add the locking pin through the hub and the 
+hanger  brackets.  Define  the  joints  in  the  assembly  so  that  the  torque  path  can  be 
+checked by a kinematic simulation.
+2. Lower the centre of gravity further. The 60 mm drop of the batteries uses most of the 
+room available. The next most effective changes are to move the reaction-wheel drum 
+below the deck (it is 2.42 kg at z = +195 mm) and to replace the G-10 deck by a carbon-
+fibre sandwich panel. Each 0.1 kg·m reduction of the frame moment above O raises the 
+gradeability by about 0.65°.
+3. Pitch motor and gear train. Measure the stall torque and current of the selected motor 
+on a bench before the design is frozen. If the measured stall torque is below 5.5 N·m, 
+select the 60 rpm Grade-A variant, which trades top speed for torque. Apply a current 
+limit at 85% of stall and use a 12 mm face width for the 14T and 20T gears.
+4. Steering. The yaw authority (0.40 rad/s²) limits the speed in the bends and consumes 
+much of the energy. A steel rim on the drum would increase Iw without much mass, but 
+would raise the centre of gravity; a better option is a direct-drive wheel motor without 
+the 3:1 step-up, which triples the available torque. A powered roll joint, as in the 
+previous design, would also allow lean steering.
+5. Shell protection. Use metal washers or bonded inserts under the M4 screws, and test a 
+coupon of the shell to ASTM D5420 for the landing energy of Section 5.7. A thin 
+elastomer band at the equator would protect the joint in carton hits.
+6. Energy. Since most of the energy is lost as copper loss near stall, a higher-voltage 
+supply (two batteries in series, 24 V, with 24 V motors) would halve the current for the 
+same torque and reduce these losses by a factor of four.
+10.2 Future scope
+1. Building a prototype of configuration B-R and measuring the gradeability, the landing 
+accelerations and the yaw response on a replica of the track.
+2. A finite-element analysis of the shell under the landing load, including the plasticity of 
+polycarbonate and the stiffening effect of the joiner ring.
+54
+
+===== PAGE 64 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+3. A three-dimensional multibody model with full coupling of pitch, roll and yaw, and 
+with the contact friction modelled by a creep law.
+4. Model predictive control of the pitch and yaw loops that respects the motor envelope 
+and plans the momentum needed for the ramps and the seesaw.
+5. Vision-based estimation of the phase of the pendulum gate with the onboard camera, in 
+place of the assumed swing.
+55
+
+===== PAGE 65 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+REFERENCES
+[1] A. Halme, T. Schönberg and Y. Wang, “Motion control of a spherical mobile robot,” 
+in Proc. 4th IEEE Int. Workshop on Advanced Motion Control (AMC’96), Mie 
+University, Tsu, Japan, 1996, vol. 1, pp. 259–264.
+[2] R. H. Armour and J. F. V. Vincent, “Rolling in nature and robotics: A review,” 
+Journal  of  Bionic  Engineering,  vol. 3,  no.  4,  pp. 195–208,  2006,  doi: 
+10.1016/S1672-6529(07)60003-1.
+[3] R. Chase and A. Pandya, “A review of active mechanical driving principles of 
+spherical  robots,”  Robotics,  vol. 1,  no.  1,  pp. 3–23,  2012,  doi: 
+10.3390/robotics1010003.
+[4] A. Diouf, B. Belzile, M. Saad and D. St-Onge, “Spherical rolling robots—Design, 
+modeling, and control: A systematic literature review,” Robotics and Autonomous 
+Systems, vol. 175, Art. no. 104657, 2024.
+[5] V. A. Joshi and R. N. Banavar, “Motion analysis of a spherical mobile robot,” 
+Robotica, vol. 27, pp. 343–353, 2009, doi: 10.1017/S0263574708004748.
+[6]  V.  A.  Joshi,  R.  N.  Banavar  and  R.  Hippalgaonkar,  “Design  and  analysis  of  a 
+spherical mobile robot,” Mechanism and Machine Theory, vol. 45, no. 2, pp. 130–
+136, 2010, doi: 10.1016/j.mechmachtheory.2009.04.003.
+[7] IIT Bombay robotics competition, “IIT_BOMBAY_Track.blend,” competition track 
+model (Blender file), supplied by the competition organisers, 2026.
+[8] T. Ylikorpi and J. Suomela, “Ball-shaped robots,” in Climbing and Walking Robots: 
+Towards New Applications, H. Zhang, Ed. Vienna, Austria: I-Tech Education and 
+Publishing, 2007, ch. 11.
+[9]  A.  Bicchi,  A.  Balluchi,  D.  Prattichizzo  and  A.  Gorelli,  “Introducing  the 
+SPHERICLE:  An  experimental  testbed  for  research  and  teaching  in 
+nonholonomy,” in Proc. IEEE Int. Conf. on Robotics and Automation (ICRA), 
+Albuquerque, USA, 1997, vol. 3, pp. 2620–2625.
+[10]  R.  Mukherjee,  M.  A.  Minor  and  J.  T.  Pukrushpan,  “Simple  motion  planning 
+strategies for Spherobot: A spherical mobile robot,” in Proc. 38th IEEE Conf. on 
+Decision and Control (CDC), 1999, vol. 3, pp. 2132–2137.
+[11] S. Bhattacharya and S. K. Agrawal, “Spherical rolling robot: A design and motion 
+planning studies,” IEEE Transactions on Robotics and Automation, vol. 16, no. 6, 
+pp. 835–839, 2000.
+[12] F. Michaud and S. Caron, “Roball, the rolling robot,” Autonomous Robots, vol. 12, 
+no. 2, pp. 211–222, 2002.
+56
+
+===== PAGE 66 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+[13] J. Alves and J. Dias, “Design and control of a spherical mobile robot,” Proc. 
+IMechE, Part I: Journal of Systems and Control Engineering, vol. 217, no. 6, 
+pp. 457–467, 2003.
+[14] V. Kaznov and M. Seeman, “Outdoor navigation with a spherical amphibious 
+robot,” in Proc. IEEE/RSJ Int. Conf. on Intelligent Robots and Systems (IROS), 
+Taipei, Taiwan, 2010, pp. 5113–5118.
+[15] D. Liu, H. Sun and Q. Jia, “A family of spherical mobile robot: Driving ahead 
+motion control by feedback linearization,” in Proc. 2nd Int. Symp. on Systems and 
+Control  in  Aerospace  and  Astronautics  (ISSCAA),  Shenzhen,  China,  2008, 
+pp. 827–832, doi: 10.1109/ISSCAA.2008.4776275.
+[16] Q. Zhan, Y. Cai and C. Yan, “Design, analysis and experiments of an omni-
+directional spherical robot,” in Proc. IEEE Int. Conf. on Robotics and Automation 
+(ICRA), Shanghai, China, 2011, pp. 4921–4926.
+[17]  E.  Kayacan,  Z.  Y.  Bayraktaroglu  and  W.  Saeys,  “Modeling  and  control  of  a 
+spherical rolling robot: A decoupled dynamics approach,” Robotica, vol. 30, 2012, 
+published online 2011.
+[18] B. Zhao, M. Li, H. Yu, H. Hu and L. Sun, “Dynamics and motion control of a two 
+pendulums driven spherical robot,” in Proc. IEEE/RSJ Int. Conf. on Intelligent 
+Robots and Systems (IROS), Taipei, Taiwan, 2010, pp. 147–153.
+[19] S. Asiri, F. Khademianzadeh, A. Monadjemi and P. Moallem, “The design and 
+development of a dynamic model of a low-power consumption, two-pendulum 
+spherical  robot,”  IEEE/ASME  Transactions  on  Mechatronics,  vol. 24,  no.  5, 
+pp. 2406–2415, 2019.
+[20] B. P. DeJong, E. Karadogan, K. Yelamarthi and J. Hasbany, “Design and analysis 
+of a four-pendulum omnidirectional spherical robot,” Journal of Intelligent & 
+Robotic Systems, vol. 86, no. 1, pp. 3–15, 2017.
+[21] M. R. Azizi and D. Naderi, “Dynamic modeling and trajectory planning for a 
+mobile spherical robot with a 3Dof inner mechanism,” Mechanism and Machine 
+Theory, vol. 64, pp. 251–261, 2013.
+[22] A. Singhal, S. Modi, A. Gupta, L. Vachhani and O. A. Ghag, “Pendulum actuated 
+spherical robot: Dynamic modeling & analysis for wobble & precession,” arXiv 
+preprint arXiv:2301.05859, 2023.
+[23] A. V. Borisov, A. A. Kilin and I. S. Mamaev, “How to control Chaplygin’s sphere 
+using  rotors,”  Regular  and  Chaotic  Dynamics,  vol. 17,  no.  3–4,  pp. 258–272, 
+2012, doi: 10.1134/S1560354712030045.
+[24] M. Svinin, A. Morinaga and M. Yamamoto, “On the dynamic model and motion 
+planning for a class of spherical rolling robots,” in Proc. IEEE Int. Conf. on 
+Robotics and Automation (ICRA), St. Paul, USA, 2012, p. 3226.
+57
+
+===== PAGE 67 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+[25] H. B. Brown Jr. and Y. Xu, “A single-wheel, gyroscopically stabilized robot,” 
+IEEE Robotics and Automation Magazine, vol. 4, pp. 39–44, 1997.
+[26] M. Gajamohan, M. Merz, I. Thommen and R. D’Andrea, “The Cubli: A cube that 
+can jump up and balance,” in Proc. IEEE/RSJ Int. Conf. on Intelligent Robots and 
+Systems  (IROS),  Vilamoura,  Portugal,  2012,  pp. 3722–3727,  doi: 
+10.1109/IROS.2012.6385896.
+[27] M. Gajamohan, M. Muehlebach, T. Widmer and R. D’Andrea, “The Cubli: A 
+reaction  wheel  based  3D  inverted  pendulum,”  in  Proc.  European  Control 
+Conference  (ECC),  Zurich,  Switzerland,  2013,  pp. 268–274,  doi: 
+10.23919/ECC.2013.6669562.
+[28] L. Wang and B. Zhao, “Dynamic modeling and control strategy for turning in place 
+motion of a two-coaxial pendulums driven spherical inspector based on stick-slip 
+principle,” Mechanism and Machine Theory, vol. 83, pp. 69–80, 2015.
+[29] K. L. Johnson, Contact Mechanics. Cambridge, UK: Cambridge University Press, 
+1985.
+[30] T. B. Ivanova, A. A. Kilin and E. N. Pivovarova, “Control of the rolling motion of 
+a spherical robot on an inclined plane,” Doklady Physics, vol. 63, pp. 435–440, 
+2018, doi: 10.1134/S1028335818100099.
+[31] T. Ylikorpi, P. Forsman and A. Halme, “Dynamic obstacle overcoming capability 
+of pendulum-driven ball-shaped robots,” in Proc. 17th IASTED Int. Conf. on 
+Robotics Applications (RA 2014), Zurich, Switzerland, 2014, pp. 329–338.
+[32] T. J. Ylikorpi, A. J. Halme and P. J. Forsman, “Dynamic modeling and obstacle-
+crossing capability of flexible pendulum-driven ball-shaped robots,” Robotics and 
+Autonomous Systems, vol. 87, pp. 269–280, 2017.
+[33] W. J. Stronge, Impact Mechanics. Cambridge, UK: Cambridge University Press, 
+2000.
+[34] E. Reissner, “Stresses and small displacements of shallow spherical shells. II,” 
+Journal of Mathematics and Physics, vol. 25, pp. 279–300, 1947.
+[35] A. V. Pogorelov, Bendings of Surfaces and Stability of Shells, Translations of 
+Mathematical  Monographs,  vol. 72.  Providence,  RI,  USA:  American 
+Mathematical Society, 1988.
+[36] D. Vella, A. Ajdari, A. Vaziri and A. Boudaoud, “The indentation of pressurized 
+elastic  shells:  From  polymeric  capsules  to  yeast  cells,”  Journal  of  the  Royal 
+Society Interface, vol. 9, no. 68, pp. 448–455, 2012.
+[37] S. P. Timoshenko and S. Woinowsky-Krieger, Theory of Plates and Shells, 2nd 
+ed. New York, USA: McGraw-Hill, 1959.
+[38] W. C. Young, R. G. Budynas and A. M. Sadegh, Roark’s Formulas for Stress and 
+Strain, 8th ed. New York, USA: McGraw-Hill, 2012.
+58
+
+===== PAGE 68 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+[39] Y. Cai, Q. Zhan and X. Xi, “Path tracking control of a spherical mobile robot,” 
+Mechanism and Machine Theory, vol. 51, pp. 58–73, 2012.
+[40] M. Zheng, Q. Zhan, J. Liu and Y. Cai, “Control of a spherical robot: Path following 
+based  on  nonholonomic  kinematics  and  dynamics,”  Chinese  Journal  of 
+Aeronautics, vol. 24, no. 3, pp. 337–345, 2011.
+[41] E. Kayacan, E. Kayacan, H. Ramon and W. Saeys, “Adaptive neuro-fuzzy control 
+of  a  spherical  rolling  robot  using  sliding-mode-control-theory-based  online 
+learning algorithm,” IEEE Transactions on Cybernetics, vol. 43, no. 1, pp. 170–
+179, 2013.
+[42]  M.  Roozegar,  M.  J.  Mahjoob  and  M.  Ayati,  “Adaptive  tracking  control  of  a 
+nonholonomic  pendulum-driven  spherical  robot  by  using  a  model-reference 
+adaptive system,” Journal of Mechanical Science and Technology, vol. 32, no. 2, 
+p. 845, 2018.
+[43] M. R. Azizi and J. Keighobadi, “Point stabilization of nonholonomic spherical 
+mobile  robot  using  nonlinear  model  predictive  control,”  Robotics  and 
+Autonomous  Systems,  vol. 98,  pp. 347–359,  2017,  doi: 
+10.1016/j.robot.2017.09.015.
+[44] K. J. Åström and T. Hägglund, Advanced PID Control. Research Triangle Park, 
+NC, USA: ISA – The Instrumentation, Systems, and Automation Society, 2006.
+[45] K. Ogata, Modern Control Engineering, 5th ed. Upper Saddle River, NJ, USA: 
+Prentice Hall, 2010.
+[46] I. J. Nagrath and M. Gopal, Control Systems Engineering, 6th ed. New Delhi, 
+India: New Age International, 2017.
+[47] G. F. Franklin, J. D. Powell and A. Emami-Naeini, Feedback Control of Dynamic 
+Systems, 8th ed. New York, USA: Pearson, 2019.
+[48] S. Skogestad and I. Postlethwaite, Multivariable Feedback Control: Analysis and 
+Design, 2nd ed. Chichester, UK: John Wiley & Sons, 2005.
+[49] K. J. Åström and R. M. Murray, Feedback Systems: An Introduction for Scientists 
+and Engineers, 2nd ed. Princeton, NJ, USA: Princeton University Press, 2021.
+[50]  ASME  B106.1M,  Design  of  Transmission  Shafting.  New  York,  USA:  The 
+American Society of Mechanical Engineers.
+[51] R. G. Budynas and J. K. Nisbett, Shigley’s Mechanical Engineering Design, 11th 
+ed. New York, USA: McGraw-Hill Education, 2020.
+[52] V. B. Bhandari, Design of Machine Elements, 4th ed. New Delhi, India: McGraw 
+Hill Education (India), 2017.
+[53] W. Lewis, “Investigation of the strength of gear teeth,” in Proc. Engineers’ Club of 
+Philadelphia, vol. 10, pp. 16–23, 1892.
+59
+
+===== PAGE 69 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+[54] ANSI/AGMA 2001-D04, Fundamental Rating Factors and Calculation Methods 
+for Involute Spur and Helical Gear Teeth. Alexandria, VA, USA: American Gear 
+Manufacturers Association, 2004.
+[55] ISO 281, Rolling Bearings — Dynamic Load Ratings and Rating Life. Geneva, 
+Switzerland: International Organization for Standardization.
+[56] ANSI/ABMA 9, Load Ratings and Fatigue Life for Ball Bearings. Washington, 
+DC, USA: American Bearing Manufacturers Association.
+[57] SKF Group, Rolling Bearings (catalogue PUB BU/P1 17000/1 EN). Gothenburg, 
+Sweden: SKF, 2018.
+[58]  ASTM  D3935,  Standard  Specification  for  Polycarbonate  (PC)  Unfilled  and 
+Reinforced Material. West Conshohocken, PA, USA: ASTM International.
+[59]  ASTM  D638,  Standard  Test  Method  for  Tensile  Properties  of  Plastics.  West 
+Conshohocken, PA, USA: ASTM International.
+[60] ASTM D790, Standard Test Methods for Flexural Properties of Unreinforced and 
+Reinforced Plastics and Electrical Insulating Materials. West Conshohocken, PA, 
+USA: ASTM International.
+[61] ASTM D256, Standard Test Methods for Determining the Izod Pendulum Impact 
+Resistance of Plastics. West Conshohocken, PA, USA: ASTM International.
+[62] ASTM B209/B209M, Standard Specification for Aluminum and Aluminum-Alloy 
+Sheet and Plate. West Conshohocken, PA, USA: ASTM International.
+[63] ASTM B221/B221M, Standard Specification for Aluminum and Aluminum-Alloy 
+Extruded Bars, Rods, Wire, Profiles, and Tubes. West Conshohocken, PA, USA: 
+ASTM International.
+[64]  ASTM  A108,  Standard  Specification  for  Steel  Bar,  Carbon  and  Alloy,  Cold-
+Finished. West Conshohocken, PA, USA: ASTM International.
+[65]  ASTM  A36/A36M,  Standard  Specification  for  Carbon  Structural  Steel.  West 
+Conshohocken, PA, USA: ASTM International.
+[66] ASTM B16/B16M, Standard Specification for Free-Cutting Brass Rod, Bar and 
+Shapes  for  Use  in  Screw  Machines.  West  Conshohocken,  PA,  USA:  ASTM 
+International.
+[67] ASTM D709, Standard Specification for Laminated Thermosetting Materials. West 
+Conshohocken, PA, USA: ASTM International.
+[68] ASTM D4066, Standard Classification System for Nylon Injection and Extrusion 
+Materials (PA). West Conshohocken, PA, USA: ASTM International.
+[69]  ASTM  A295/A295M,  Standard  Specification  for  High-Carbon  Anti-Friction 
+Bearing Steel. West Conshohocken, PA, USA: ASTM International.
+60
+
+===== PAGE 70 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+[70] ISO 898-1, Mechanical Properties of Fasteners Made of Carbon Steel and Alloy 
+Steel — Part 1: Bolts, Screws and Studs with Specified Property Classes. Geneva, 
+Switzerland: International Organization for Standardization.
+[71] ASTM D5420, Standard Test Method for Impact Resistance of Flat, Rigid Plastic 
+Specimen by Means of a Striker Impacted by a Falling Weight (Gardner Impact). 
+West Conshohocken, PA, USA: ASTM International.
+[72]  SABIC,  “LEXAN  144R  resin  —  technical  data  sheet.”  [Online].  Available: 
+https://cdn.shopify.com/s/files/1/0186/9060/files/Lexan_144R.pdf
+[73] FirstPower Technology, “FP1272 (12 V 7.2 Ah) valve-regulated lead acid battery 
+—  specifications.”  [Online].  Available: 
+https://cdn.shopify.com/s/files/1/1453/9408/files/FP1272.pdf
+[74] Long Battery, “WP7.2-12 rechargeable sealed lead acid battery — data sheet,” rev. 
+3.7.  [Online].  Available:  https://www.100y.com.tw/pdf_file/02-LONG-WP7.2-
+12.pdf
+[75] Robomart, “12V 100 RPM Johnson geared DC motor, Grade A quality.” [Online]. 
+Available: https://robomart.com/?p=13425
+[76]  Rytronics,  “100  RPM  12V  DC  Johnson  geared  motor  Grade-A.”  [Online]. 
+Available: https://www.rytronics.in/?p=16295
+[77] Robu.in, “12V 100 RPM Johnson geared DC motor — Grade A quality.” [Online]. 
+Available: https://aws.robu.in/?p=626970
+[78]  Robomart,  “300  RPM  Johnson  gear  DC  motor  12V.”  [Online].  Available: 
+https://robomart.com/300-rpm-johnson-geared-motor
+[79] RS Components, “SKF 61902-2RS1 deep groove ball bearing, 15 mm ID, 28 mm 
+OD — specifications.” [Online]. Available: https://uk.rs-online.com/web/p/ball-
+bearings/1440863
+[80] RS Components, “SKF 6001-2RSH deep groove ball bearing, 12 mm ID, 28 mm 
+OD — specifications.” [Online]. Available: https://uk.rs-online.com/web/p/ball-
+bearings/4419975
+[81] W. Peukert, “Über die Abhängigkeit der Kapazität von der Entladestromstärke bei 
+Bleiakkumulatoren,” Elektrotechnische Zeitschrift, vol. 18, pp. 287–288, 1897.
+61
+
+===== PAGE 71 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+ANNEXURE A: PARAMETERS AND ASSUMPTIONS
+Table A.1 Parameters used in the model (configuration B-R)
+Symbol Meaning Value
+R, t Shell radius, wall thickness 0.35 m, 4 mm
+M, ms, mi Total, shell-group and internal-unit masses 25.49, 8.47, 17.02 kg
+Li Centre of gravity of the internal unit below O 79.6 mm (as modelled: 53.6 
+mm)
+Is, Ii Shell and internal-unit inertias about Y through O 0.629, 0.752 kg·m²
+Icr Roll inertia about the contact 4.56 kg·m²
+Ib′, Iw Body yaw inertia (without wheel), wheel inertia 0.980, 0.0227 kg·m²
+n, ηG Pitch gear ratio, efficiency 2.5, 0.92
+Ts, ωnl Pitch motor stall torque, no-load speed (output 
+shaft)
+6.0 N·m, 110 rpm
+Kt, Ra, I0 Pitch motor constants 0.667 N·m/A, 1.33 Ω, 0.6 A
+Wheel drive Motor stall torque, no-load speed, step-up 1.8 N·m, 300 rpm, 3
+Crr, μ Rolling resistance, contact friction 0.012, 0.35
+Ms Drilling friction moment 0.16 N·m
+Kv, Ki, Kp, 
+Kd
+Pitch controller gains 0.9, 0.3, 120, 25
+Kh, Kr, La Heading gain, yaw-rate gain, look-ahead 2.0 s ¹, 5 s ¹, 0.6 + 0.6u m⁻ ⁻
+θmax, Δτmax Swing limit, torque rate limit 80°, 0.5 N·m/ms
+Obstacles Bob mass, arm, swing; carton mass; restitution 5.5 kg, 1.90 m, ±35° 
+(assumed); 3 kg; e = 0.3 / 
+0.25
+Electrical Pack voltage, electronics power 12.4 V, 6.5 W
+Simulation Time step, planner rate 1 ms, 20 Hz
+Assumptions and limitations. The motor data have been taken from vendor listings, 
+which  differ  widely,  and  must  be  confirmed  by  test.  The  coefficient  of  rolling 
+resistance, the friction coefficient of the contact, the stiffness of the track board, the 
+swing of the obstacle pendulum and the masses of the cartons were not available and 
+have been assumed. The shell has been treated as rigid in the dynamics and as a 
+nonlinear spring only for the landing. The absolute values may therefore change on 
+hardware; the comparisons between the configurations and the identification of the 
+limiting elements are the reliable part of the results.
+62
+
+===== PAGE 72 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+ANNEXURE B: PARTS AND VOLUMES FROM THE 
+STEP FILE
+Table B.1 Volumes and centroids of the parts obtained from the STEP file (one row per 
+distinct part; repeated instances omitted)
+Part
+Volume 
+(cm³) Centroid x, y, z (mm)
+Closure error 
+(%)
+Aegis Shell Lower Hemisphere 3146.03 0.0, 0.0, -168.2 0.00
+Aegis Shell Joiner Ring 205.52 -0.0, 0.0, -0.0 0.00
+Aegis Shell Upper Hemisphere 3037.92 0.0, -0.0, 174.3 0.03
+Main Mounting Plate 1928.43 0.0, 0.2, 44.0 0.00
+Flywheel StepUp Mount 125.72 -11.2, 0.0, 89.3 0.00
+Flywheel Johnson DC Motor 110.94 -48.0, -0.0, 101.7 0.00
+Flywheel Gear 36T 39.12 -48.0, 0.0, 166.0 0.00
+Flywheel Pinion 12T 3.08 -0.0, -0.0, 166.0 0.00
+Flywheel Spindle Shaft 14.92 -0.0, 0.0, 146.0 0.00
+Inverted Flywheel Drum 896.39 0.0, 0.0, 194.8 0.00
+Support Rod 1 41.52 169.7, 169.7, -63.6 0.00
+Ball Transfer Housing 1 24.63 169.7, 169.7, -210.0 0.03
+Freewheel 360 Ball 1 11.49 169.7, 169.7, -223.9 0.00
+Polar Pitch Trunnion 1 57.14 0.0, 271.1, 7.8 0.00
+Drive Hanger Bracket 1 62.96 -24.5, -43.0, 6.4 0.00
+Johnson DC Motor 110.94 -60.9, -16.2, 8.5 0.00
+Idler Gear Shaft 5.53 -33.0, 9.0, -11.0 0.00
+Spur Gear Brass 14T 5.30 -60.8, 48.1, 8.5 0.00
+Spur Gear Idler 20T 11.60 -32.9, 48.2, -11.0 0.00
+Spur Gear Pendulum 35T 43.55 0.0, 48.0, -55.0 0.00
+Pendulum Pivot Shaft 13.11 0.0, 8.0, -55.0 0.00
+Pivot Spherical Hub 37.61 -0.0, 0.0, -55.0 0.01
+Support Rod Tie Frame 420.75 -0.0, -0.4, -55.0 0.00
+Pendulum Arm And Bob 243.72 0.0, -0.0, -212.7 0.00
+Pendulum Battery Cradle 234.81 0.0, 0.0, -241.2 0.00
+Pendulum SLA Battery 1 923.76 -46.5, 0.1, -191.9 0.00
+Rule9 RF EStop Module 41.59 -162.2, 0.9, 62.3 0.30
+ESP32 MPU6050 PCB 21.26 157.6, -0.1, 56.1 0.30
+BTS7960 Motor Driver 1 69.25 -125.0, -120.0, 67.7 0.00
+Raspberry Pi 3B Plus 31.32 16.9, 143.1, 60.5 0.38
+USB WideAngle Camera 27.97 0.0, 198.4, 68.0 0.00
+63
+
+===== PAGE 73 of 73 =====
+Aegis 700 Spherical Robot: Design Report
+ANNEXURE C: DESIGN DATA SOURCES
+The track geometry has been taken from IIT_BOMBAY_Track.blend, parsed directly. 
+The  geometry  of  the  robot  has  been  taken  from 
+Aegis_Pendulum_700mm_Assembly.step.  The  material  properties  are  those  of  the 
+ASTM specifications listed in Table 4.1, with the polycarbonate values from the Lexan 
+144R data sheet [72]. The bearing ratings are from the SKF data [79, 80], the battery 
+data from the WP7.2-12 and FP1272 data sheets [73, 74], and the motor data from the 
+vendor listings [75–78]. The companion report on the previous design of the robot is 
+available as Spherical Robot Project Report.
+64

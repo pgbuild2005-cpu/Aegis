@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "Aegis")(type "KiCad")(uri "${KIPRJMOD}/../Aegis_Symbols.kicad_sym")(options "")(descr "Project Aegis-Sphere Custom Symbols"))
+)

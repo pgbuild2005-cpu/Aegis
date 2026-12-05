@@ -1,0 +1,35 @@
+{
+  "track": "IITB_4x4ft_ramps (2.70 deg, 5.17 deg, 11.34 deg) + 7.35 deg seesaw",
+  "baseline_BR": {
+    "name": "Config B-R Baseline (25.49 kg, 2.5:1 Brass @85%)",
+    "m_total_kg": 25.49,
+    "m_shell_kg": 8.47,
+    "m_internal_kg": 17.02,
+    "l_cg_mm": 79.6,
+    "tau_pend_max_80deg_Nm": 13.09,
+    "tau_motor_shell_stall_Nm": 11.73,
+    "max_static_grade_deg": 7.91,
+    "completed_62_5m": false,
+    "max_distance_m": 24.52,
+    "finish_time_s": 44.94,
+    "peak_speed_mps": 1.2,
+    "min_speed_11_34deg_ramp_mps": -0.63,
+    "peak_pendulum_deg": 72.09
+  },
+  "upgraded_BR2": {
+    "name": "Config B-R2 Upgraded (24.0 kg, +1.5kg Bob, 4.2:1 Steel @100%)",
+    "m_total_kg": 24.0,
+    "m_shell_kg": 8.3,
+    "m_internal_kg": 15.7,
+    "l_cg_mm": 114.0,
+    "tau_pend_max_80deg_Nm": 17.29,
+    "tau_motor_shell_stall_Nm": 23.18,
+    "max_static_grade_deg": 11.32,
+    "completed_62_5m": true,
+    "max_distance_m": 62.5,
+    "finish_time_s": 85.33,
+    "peak_speed_mps": 1.16,
+    "min_speed_11_34deg_ramp_mps": -0.01,
+    "peak_pendulum_deg": 77.22
+  }
+}

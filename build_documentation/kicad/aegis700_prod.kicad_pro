@@ -1,0 +1,98 @@
+({
+  "board_count": 4,
+  "board": {
+    "active": 0,
+    "boards": [
+      {
+        "path": "PCB-A_PowerDistribution/PCB-A_PowerDistribution.kicad_pcb",
+        "name": "PCB-A_PowerDistribution"
+      },
+      {
+        "path": "PCB-B_MotorDriver/PCB-B_MotorDriver.kicad_pcb",
+        "name": "PCB-B_MotorDriver"
+      },
+      {
+        "path": "PCB-C_Controller/PCB-C_Controller.kicad_pcb",
+        "name": "PCB-C_Controller"
+      },
+      {
+        "path": "PCB-D_PiCarrier/PCB-D_PiCarrier.kicad_pcb",
+        "name": "PCB-D_PiCarrier"
+      }
+    ]
+  },
+  "netlib_version": 1,
+  "schematic": {
+    "active": 0,
+    "schematics": [
+      {
+        "path": "PCB-A_PowerDistribution/PCB-A_PowerDistribution.kicad_sch",
+        "name": "PCB-A_PowerDistribution"
+      },
+      {
+        "path": "PCB-B_MotorDriver/PCB-B_MotorDriver.kicad_sch",
+        "name": "PCB-B_MotorDriver"
+      },
+      {
+        "path": "PCB-C_Controller/PCB-C_Controller.kicad_sch",
+        "name": "PCB-C_Controller"
+      },
+      {
+        "path": "PCB-D_PiCarrier/PCB-D_PiCarrier.kicad_sch",
+        "name": "PCB-D_PiCarrier"
+      }
+    ]
+  },
+  "title_block": {
+    "title": "Aegis 700 Robot Electronics",
+    "design": "Aegis700 Configuration B-R",
+    "rev": "1.0",
+    "company": "",
+    "date": "2026-12-03",
+    "source": "Aegis700_Design_Report.pdf"
+  },
+  "libraries": {
+    "pinned": [],
+    "kind": "legacy",
+    "legacy": [
+      "power",
+      "device",
+      "transistors",
+      "conn",
+      "regul",
+      "interface",
+      "mcu",
+      "sensor"
+    ],
+    "paths": [
+      "${KIPRJMOD}/footprints"
+    ]
+  },
+  "sheets": [],
+  "template": {},
+  "dv_versions": {},
+  "drc_versions": {},
+  "net_settings": {
+    "net_class": {
+      "name": "Default",
+      "clearance": 0.2,
+      "trace_width": 0.254,
+      "via_dia": 0.5,
+      "via_drill": 0.3,
+      "uvia_dia": 0.3,
+      "uvia_drill": 0.1,
+      "differential_pair": {
+        "width": 0.2,
+        "gap": 0.25,
+        "via_gap": 0.25,
+        "via_width": 0.2
+      },
+      "length": 0,
+      "meander": 0,
+      "pair_gap": 0,
+      "pair_width": 0
+    },
+    "net_classes": []
+  },
+  "kicad_version": "8.0"
+}

@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis 700 — Configuration B-R Corrected Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        canvas { image-rendering: crisp-edges; }
+        
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #2563eb;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .slider-thumb::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+        
+        .status-ok { color: #16a34a; }
+        .status-warn { color: #d97706; }
+        .status-fail { color: #dc2626; }
+        
+        .panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 overflow-hidden">
+    
+    <!-- Header -->
+    <div class="absolute top-0 left-0 right-0 h-16 bg-slate-900/80 border-b border-slate-700 flex items-center justify-between px-6 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center font-bold text-white text-sm">A7</div>
+            <div>
+                <h1 class="text-sm font-bold text-white tracking-wide">AEGIS 700</h1>
+                <p class="text-xs text-slate-400">Configuration B-R — Corrected Simulation</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-green-500" id="sim-status-dot"></span>
+                <span class="text-slate-300 font-mono" id="sim-status-text">READY</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-slate-400">Corrections:</span>
+                <span class="text-green-400 font-mono text-xs">C1✓ C2✓ C3✓ C4✓</span>
+                <span class="text-orange-400 font-mono text-xs">C5○</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="absolute top-16 left-0 right-0 bottom-0 flex overflow-hidden">
+        
+        <!-- Left: Visualization -->
+        <div class="flex-1 relative bg-slate-900/50 flex flex-col">
+            
+            <!-- Side Profile Canvas -->
+            <div class="relative w-full h-1/2 border-b border-slate-700/50 overflow-hidden">
+                <canvas id="sideCanvas" class="w-full h-full block"></canvas>
+                <div class="absolute top-2 left-2 bg-slate-900/80 px-3 py-1 rounded text-xs text-slate-300 border border-slate-700">
+                    Side Profile — Rolling Shell + Pendulum + Track Features
+                </div>
+            </div>
+            
+            <!-- Top View Canvas -->
+            <div class="relative w-full h-1/2 border-t border-slate-700/50 overflow-hidden">
+                <canvas id="topCanvas" class="w-full h-full block"></canvas>
+                <div class="absolute top-2 left-2 bg-slate-900/80 px-3 py-1 rounded text-xs text-slate-300 border border-slate-700">
+                    Top-Down View — Track Layout + Robot Position
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right: Controls & Telemetry -->
+        <div class="w-80 bg-slate-900/90 border-l border-slate-700 flex flex-col overflow-y-auto">
+            
+            <!-- Telemetry Cards -->
+            <div class="p-4 space-y-3">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Telemetry</h2>
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-800/50 p-2 rounded border border-slate-700/30">
+                        <div class="text-xs text-slate-500">Track Position</div>
+                        <div class="text-lg font-mono text-cyan-400" id="tel-y">0.00 m</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-2 rounded border border-slate-700/30">
+                        <div class="text-xs text-slate-500">Speed</div>
+                        <div class="text-lg font-mono text-emerald-400" id="tel-v">0.00 m/s</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-2 rounded border border-slate-700/30">
+                        <div class="text-xs text-slate-500">Pendulum Angle</div>
+                        <div class="text-lg font-mono text-amber-400" id="tel-phi">0.0°</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-2 rounded border border-slate-700/30">
+                        <div class="text-xs text-slate-500">Motor Torque</div>
+                        <div class="text-lg font-mono text-rose-400" id="tel-tau">0.00 N·m</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-2 rounded border border-slate-700/30">
+                        <div class="text-xs text-slate-500">Current</div>
+                        <div class="text-lg font-mono text-blue-400" id="tel-i">0.0 A</div>
+                    </div>
+                    <div class="bg-slate-800/50 p-2 rounded border border-slate-700/30">
+                        <div class="text-xs text-slate-500">Active Feature</div>
+                        <div class="text-sm font-mono text-purple-400" id="tel-feature">Start</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Corrections Status -->
+            <div class="p-4 border-t border-slate-700/30">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Corrections Applied</h2>
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2 p-2 bg-slate-800/50 rounded border border-slate-700/30">
+                        <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        <span class="text-xs text-slate-200">C1: Current limit 85%</span>
+                        <span class="ml-auto text-[10px] text-green-400 font-mono">FOS 1.15</span>
+                    </div>
+                    <div class="flex items-center gap-2 p-2 bg-slate-800/50 rounded border border-slate-700/30">
+                        <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        <span class="text-xs text-slate-200">C2: Gear face 12mm</span>
+                        <span class="ml-auto text-[10px] text-green-400 font-mono">Contact OK</span>
+                    </div>
+                    <div class="flex items-center gap-2 p-2 bg-slate-800/50 rounded border border-slate-700/30">
+                        <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        <span class="text-xs text-slate-200">C3: Idler shaft Ø12</span>
+                        <span class="ml-auto text-[10px] text-green-400 font-mono">ASME OK</span>
+                    </div>
+                    <div class="flex items-center gap-2 p-2 bg-slate-800/50 rounded border border-slate-700/30">
+                        <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        <span class="text-xs text-slate-200">C4: Joint washers</span>
+                        <span class="ml-auto text-[10px] text-green-400 font-mono">FOS 9.5</span>
+                    </div>
+                    <div class="flex items-center gap-2 p-2 bg-slate-800/50 rounded border border-slate-700/30">
+                        <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+                        <span class="text-xs text-slate-200">C5: 24V battery</span>
+                        <span class="ml-auto text-[10px] text-orange-400 font-mono">Pending</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Controls -->
+            <div class="p-4 border-t border-slate-700/30 space-y-4">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Simulation Controls</h2>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Target Speed</span>
+                            <span id="val-vtarget" class="text-slate-200">1.65 m/s</span>
+                        </label>
+                        <input type="range" id="vtarget" min="0.5" max="2.5" step="0.05" value="1.65" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer slider-thumb">
+                    </div>
+                    
+                    <div>
+                        <label class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Li (CG offset)</span>
+                            <span id="val-li" class="text-slate-200">79.6 mm</span>
+                        </label>
+                        <input type="range" id="li" min="50" max="100" step="1" value="79.6" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer slider-thumb">
+                    </div>
+                    
+                    <div>
+                        <label class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Current Limit</span>
+                            <span id="val-ilimit" class="text-slate-200">85% stall</span>
+                        </label>
+                        <input type="range" id="ilimit" min="50" max="100" step="5" value="85" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer slider-thumb">
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button id="btn-play" class="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded transition">
+                            Pause
+                        </button>
+                        <button id="btn-reset" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded transition">
+                            Reset
+                        </button>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button id="btn-estop" class="flex-1 px-3 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded transition">
+                            Rule 9 E-Stop
+                        </button>
+                        <button id="btn-iterate" class="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded transition">
+                            Run Iteration
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Iteration Results -->
+            <div class="p-4 border-t border-slate-700/30">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Iteration Results</h2>
+                <div class="space-y-2" id="iteration-list">
+                    <div class="text-xs text-slate-500 text-center py-2">Run simulation to see results</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ============================================================================
+    // SIMULATION PARAMETERS (Corrected Configuration B-R)
+    // ============================================================================
+    
+    const G = 9.80665;
+    const R_OUT = 0.350;
+    const M_TOTAL = 25.49;
+    const M_SHELL = 8.468;
+    const M_FRAME = 9.569;
+    const M_PENDULUM = 7.452;
+    const M_INTERNAL = 17.020;
+    let LI = 0.0796;
+    const I_SHELL = 0.629;
+    const I_INTERNAL = 0.752;
+    
+    const GEAR_RATIO = 2.5;
+    const GEAR_EFFICIENCY = 0.92;
+    const MOTOR_STALL_TORQUE = 6.0;
+    const MOTOR_STALL_CURRENT = 9.0;
+    const MOTOR_KT = 0.667;
+    let CURRENT_LIMIT_PERCENT = 85;
+    let CURRENT_LIMIT_A = MOTOR_STALL_CURRENT * CURRENT_LIMIT_PERCENT / 100.0;
+    const SHELL_SIDE_STALL = MOTOR_STALL_TORQUE * GEAR_RATIO * GEAR_EFFICIENCY;
+    
+    const CRR = 0.012;
+    const SWING_LIMIT_RAD = Math.PI / 3; // 60 deg
+    
+    // Track features (from PDF Table 1.2)
+    const TRACK_FEATURES = [
+        {name: "0.2 ft Ramp", start: 12.1, end: 14.1, slope: 1.72, rise: 0.060, color: "#f59e0b"},
+        {name: "0.4 ft Ramp", start: 18.2, end: 20.2, slope: 3.49, rise: 0.122, color: "#f59e0b"},
+        {name: "0.8 ft Ramp", start: 23.7, end: 25.7, slope: 6.96, rise: 0.244, color: "#ef4444"},
+        {name: "Seesaw", start: 33.3, end: 37.2, slope: 7.35, rise: 0.511, color: "#8b5cf6"},
+        {name: "Carton Boxes", start: 44.2, end: 51.5, slope: 0.0, rise: 0.0, color: "#64748b"},
+        {name: "Pendulum Gate", start: 58.2, end: 58.2, slope: 0.0, rise: 0.0, color: "#a855f7"},
+        {name: "Finish Line", start: 62.1, end: 62.1, slope: 0.0, rise: 0.0, color: "#10b981"},
+    ];
+    
+    // ============================================================================
+    // SIMULATION STATE
+    // ============================================================================
+    
+    let simTime = 0;
+    let isPlaying = true;
+    let estopActive = false;
+    let estopTime = null;
+    let iterationResults = [];
+    let iterationCount = 0;
+    
+    // Physics state
+    let y = 0, v = 0, phi = 0, phiDot = 0;
+    let prevTorque = 0;
+    let estopStartTime = null;
+    
+    // Canvas elements
+    const sideCanvas = document.getElementById('sideCanvas');
+    const topCanvas = document.getElementById('topCanvas');
+    const sideCtx = sideCanvas.getContext('2d');
+    const topCtx = topCanvas.getContext('2d');
+    
+    // Resize canvases
+    function resizeCanvases() {
+        sideCanvas.width = sideCanvas.parentElement.clientWidth;
+        sideCanvas.height = sideCanvas.parentElement.clientHeight;
+        topCanvas.width = topCanvas.parentElement.clientWidth;
+        topCanvas.height = topCanvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvases);
+    resizeCanvases();
+    
+    // ============================================================================
+    // PHYSICS ENGINE
+    // ============================================================================
+    
+    function getTrackSlope(yPos) {
+        for (const f of TRACK_FEATURES) {
+            if (f.start <= yPos && yPos <= f.end && f.slope > 0) {
+                return Math.PI * f.slope / 180;
+            }
+        }
+        return 0;
+    }
+    
+    function getFeatureAt(yPos) {
+        for (const f of TRACK_FEATURES) {
+            if (f.start <= yPos && yPos <= f.end) return f;
+        }
+        return null;
+    }
+    
+    function simulateStep(dt) {
+        const theta = getTrackSlope(y);
+        const feature = getFeatureAt(y);
+        
+        // E-stop handling
+        let torqueCmd = 0;
+        if (!estopActive || (estopTime && simTime < estopTime)) {
+            // Speed control
+            const vTarget = parseFloat(document.getElementById('vtarget').value);
+            const vErr = vTarget - v;
+            const phiEq = Math.asin(CRR * M_TOTAL * G * Math.sin(theta) / (M_INTERNAL * G * LI));
+            const phiFf = theta > 0.02 ? Math.PI * 24 / 180 : phiEq;
+            let phiRef = Math.max(-SWING_LIMIT_RAD, Math.min(SWING_LIMIT_RAD, 0.55 * vErr + phiFf));
+            
+            // PD torque with gravity compensation
+            const torqueEq = M_INTERNAL * G * LI * Math.sin(phiRef);
+            torqueCmd = torqueEq + 120 * (phiRef - phi) - 25 * phiDot;
+            
+            // C1: Current limit
+            const currentRequired = torqueCmd / (MOTOR_KT * GEAR_RATIO * GEAR_EFFICIENCY);
+            const currentLimitPercent = parseFloat(document.getElementById('ilimit').value);
+            const currentLimitA = MOTOR_STALL_CURRENT * currentLimitPercent / 100.0;
+            if (currentRequired > currentLimitA) {
+                torqueCmd = currentLimitA * MOTOR_KT * GEAR_RATIO * GEAR_EFFICIENCY;
+            }
+            
+            // Torque rate limit (0.5 N·m per ms)
+            const maxChange = 0.5 * 1000 * dt;
+            torqueCmd = Math.max(prevTorque - maxChange, Math.min(prevTorque + maxChange, torqueCmd));
+            prevTorque = torqueCmd;
+        } else {
+            // E-stop braking
+            torqueCmd = -2.2 * phiDot - 1.2 * Math.sign(v);
+        }
+        
+        const torqueShell = torqueCmd * GEAR_RATIO * GEAR_EFFICIENCY;
+        
+        // Equations of motion
+        const M_eff = M_TOTAL + I_SHELL / (R_OUT * R_OUT);
+        const F_gravity = M_TOTAL * G * Math.sin(theta);
+        const F_rolling = CRR * M_TOTAL * G * Math.cos(theta);
+        const F_net = torqueShell / R_OUT - F_gravity - F_rolling;
+        
+        const a_shell = F_net / M_eff;
+        const phi_ddot = (torqueCmd - M_INTERNAL * G * LI * Math.sin(phi) - 0.5 * phiDot) / (M_INTERNAL * LI * LI + I_INTERNAL);
+        
+        // Update
+        v = Math.max(-0.5, v + a_shell * dt);
+        y = y + v * dt;
+        phiDot = phiDot + phi_ddot * dt;
+        phi = phi + phiDot * dt;
+        
+        // Clamp pendulum
+        if (Math.abs(phi) > SWING_LIMIT_RAD) {
+            phi = Math.sign(phi) * SWING_LIMIT_RAD;
+            phiDot = 0;
+        }
+        
+        // Carton hit damping
+        if (y >= 44.2 && y <= 51.5 && v > 0.5) {
+            const hitPositions = [45.2, 47.6, 50.6];
+            for (const hp of hitPositions) {
+                if (Math.abs(y - hp) < 0.3 && Math.random() < 0.02) {
+                    v *= 0.9;
+                    phiDot *= 0.8;
+                    break;
+                }
+            }
+        }
+        
+        simTime += dt;
+        
+        return {y, v, phi, torqueShell, currentRequired, feature};
+    }
+    
+    // ============================================================================
+    // RENDERING
+    // ============================================================================
+    
+    function draw() {
+        const sw = sideCanvas.width;
+        const sh = sideCanvas.height;
+        const tw = topCanvas.width;
+        const th = topCanvas.height;
+        
+        // Clear
+        sideCtx.fillStyle = '#0f172a';
+        sideCtx.fillRect(0, 0, sw, sh);
+        topCtx.fillStyle = '#0f172a';
+        topCtx.fillRect(0, 0, tw, th);
+        
+        const pxPerM = 70;
+        const camY = y;
+        
+        // Side View: Draw track
+        sideCtx.fillStyle = '#475569';
+        sideCtx.fillRect(0, sh - 60, sw, 60);
+        
+        // Distance markers
+        sideCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+        sideCtx.lineWidth = 1;
+        sideCtx.font = '10px monospace';
+        sideCtx.fillStyle = '#94a3b8';
+        for (let m = 0; m <= 65; m += 5) {
+            const gx = sw * 0.3 + (m - camY) * pxPerM;
+            if (gx > -20 && gx < sw + 20) {
+                sideCtx.beginPath();
+                sideCtx.moveTo(gx, sh - 60);
+                sideCtx.lineTo(gx, sh - 50);
+                sideCtx.stroke();
+                sideCtx.fillText(m + 'm', gx + 2, sh - 45);
+            }
+        }
+        
+        // Draw track features
+        for (const f of TRACK_FEATURES) {
+            const x0 = sw * 0.3 + (f.start - camY) * pxPerM;
+            const x1 = sw * 0.3 + (f.end - camY) * pxPerM;
+            if (x1 > -20 && x0 < sw + 20) {
+                sideCtx.fillStyle = f.color + '80';
+                sideCtx.fillRect(x0, sh - 60 - f.rise * pxPerM, x1 - x0, f.rise * pxPerM + 10);
+                sideCtx.fillStyle = f.color;
+                sideCtx.fillRect(x0, sh - 50, x1 - x0, 2);
+            }
+        }
+        
+        // Draw shell
+        const cx = sw * 0.3 + (y - camY) * pxPerM;
+        const cz = sh - 40 - R_OUT * pxPerM;
+        const rPx = R_OUT * pxPerM;
+        const rollAngle = y / R_OUT;
+        
+        sideCtx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        sideCtx.strokeStyle = '#38bdf8';
+        sideCtx.lineWidth = 2;
+        sideCtx.beginPath();
+        sideCtx.arc(cx, cz, rPx, 0, Math.PI * 2);
+        sideCtx.fill();
+        sideCtx.stroke();
+        
+        // Rolling stripes
+        sideCtx.strokeStyle = '#38bdf8';
+        sideCtx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {
+            const a = rollAngle + k * (Math.PI / 2);
+            sideCtx.beginPath();
+            sideCtx.moveTo(cx + rPx * Math.cos(a), cz + rPx * Math.sin(a));
+            sideCtx.lineTo(cx - rPx * Math.cos(a), cz - rPx * Math.sin(a));
+            sideCtx.stroke();
+        }
+        
+        // Pendulum
+        const pivZ = cz + 0.055 * pxPerM;
+        const pRad = phi;
+        const armPx = LI * pxPerM;
+        const bx = cx + armPx * Math.sin(pRad);
+        const bz = pivZ - armPx * Math.cos(pRad);
+        
+        sideCtx.strokeStyle = '#94a3b8';
+        sideCtx.lineWidth = 3;
+        sideCtx.beginPath();
+        sideCtx.moveTo(cx, pivZ);
+        sideCtx.lineTo(bx, bz);
+        sideCtx.stroke();
+        
+        sideCtx.fillStyle = '#ef4444';
+        sideCtx.beginPath();
+        sideCtx.arc(bx, bz, 7, 0, Math.PI * 2);
+        sideCtx.fill();
+        
+        sideCtx.fillStyle = '#38bdf8';
+        sideCtx.beginPath();
+        sideCtx.arc(cx, pivZ, 3, 0, Math.PI * 2);
+        sideCtx.fill();
+        
+        // Top View
+        const yToX = (wy) => 40 + ((wy + 1) / 65.5) * (tw - 80);
+        const xToY = (wx) => th * 0.5 - (wx / 4) * (th * 0.4);
+        
+        // Track corridor
+        topCtx.strokeStyle = '#475569';
+        topCtx.lineWidth = 1;
+        topCtx.strokeRect(yToX(0), xToY(3.5), yToX(62.5) - yToX(0), xToY(-3.5) - xToY(3.5));
+        
+        // Features
+        for (const f of TRACK_FEATURES) {
+            const fx0 = yToX(f.start);
+            const fx1 = yToX(f.end);
+            const fy = xToY(0);
+            topCtx.fillStyle = f.color + '40';
+            topCtx.fillRect(fx0, fy - 10, fx1 - fx0, 20);
+            topCtx.fillStyle = f.color;
+            topCtx.fillRect(fx0, fy - 1, fx1 - fx0, 2);
+        }
+        
+        // Robot dot
+        const rx = yToX(y);
+        const ry = xToY(0);
+        topCtx.fillStyle = '#38bdf8';
+        topCtx.beginPath();
+        topCtx.arc(rx, ry, 6, 0, Math.PI * 2);
+        topCtx.fill();
+        topCtx.strokeStyle = '#fff';
+        topCtx.lineWidth = 1;
+        topCtx.stroke();
+    }
+    
+    // ============================================================================
+    // UI UPDATE
+    // ============================================================================
+    
+    function updateUI(state) {
+        document.getElementById('tel-y').textContent = state.y.toFixed(2) + ' m';
+        document.getElementById('tel-v').textContent = state.v.toFixed(2) + ' m/s';
+        document.getElementById('tel-phi').textContent = (state.phi * 180 / Math.PI).toFixed(1) + '°';
+        document.getElementById('tel-tau').textContent = state.torqueShell.toFixed(2) + ' N·m';
+        document.getElementById('tel-i').textContent = state.currentRequired.toFixed(1) + ' A';
+        document.getElementById('tel-feature').textContent = state.feature || 'Straight';
+        
+        // Status
+        const statusDot = document.getElementById('sim-status-dot');
+        const statusText = document.getElementById('sim-status-text');
+        if (estopActive) {
+            statusDot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+            statusText.textContent = 'E-STOP ACTIVE';
+            statusText.className = 'text-red-400 font-mono';
+        } else if (state.y >= 62.1) {
+            statusDot.className = 'w-2 h-2 rounded-full bg-green-500';
+            statusText.textContent = 'COURSE COMPLETE';
+            statusText.className = 'text-green-400 font-mono';
+        } else {
+            statusDot.className = 'w-2 h-2 rounded-full bg-green-500';
+            statusText.textContent = 'RUNNING';
+            statusText.className = 'text-slate-300 font-mono';
+        }
+        
+        // Value displays
+        document.getElementById('val-vtarget').textContent = document.getElementById('vtarget').value + ' m/s';
+        document.getElementById('val-li').textContent = document.getElementById('li').value + ' mm';
+        document.getElementById('val-ilimit').textContent = document.getElementById('ilimit').value + '% stall';
+        
+        // Update LI from slider
+        LI = parseFloat(document.getElementById('li').value) / 1000;
+    }
+    
+    // ============================================================================
+    // ITERATION ENGINE
+    // ============================================================================
+    
+    function runFullIteration() {
+        // Reset simulation state for full run
+        let runY = 0, runV = 0, runPhi = 0, runPhiDot = 0, runT = 0, runPrevTorque = 0;
+        let runEstop = false;
+        const log = [];
+        
+        const vTarget = parseFloat(document.getElementById('vtarget').value);
+        const LiTest = parseFloat(document.getElementById('li').value) / 1000;
+        const currentLimitPct = parseFloat(document.getElementById('ilimit').value);
+        const currentLimitA = MOTOR_STALL_CURRENT * currentLimitPct / 100.0;
+        
+        let completed = false;
+        let stallY = null;
+        let stalled = false;
+        
+        while (runT < 120 && runY < 62.5) {
+            const theta = getTrackSlope(runY);
+            const feature = getFeatureAt(runY);
+            
+            let torqueCmd = 0;
+            if (!runEstop) {
+                const vErr = vTarget - runV;
+                const phiEq = Math.asin(CRR * M_TOTAL * G * Math.sin(theta) / (M_INTERNAL * G * LiTest));
+                const phiFf = theta > 0.02 ? Math.PI * 24 / 180 : phiEq;
+                let phiRef = Math.max(-SWING_LIMIT_RAD, Math.min(SWING_LIMIT_RAD, 0.55 * vErr + phiFf));
+                
+                const torqueEq = M_INTERNAL * G * LiTest * Math.sin(phiRef);
+                torqueCmd = torqueEq + 120 * (phiRef - runPhi) - 25 * runPhiDot;
+                
+                const currentRequired = torqueCmd / (MOTOR_KT * GEAR_RATIO * GEAR_EFFICIENCY);
+                if (currentRequired > currentLimitA) {
+                    torqueCmd = currentLimitA * MOTOR_KT * GEAR_RATIO * GEAR_EFFICIENCY;
+                }
+                
+                const maxChange = 0.5 * 1000 * 0.01;
+                torqueCmd = Math.max(runPrevTorque - maxChange, Math.min(runPrevTorque + maxChange, torqueCmd));
+                runPrevTorque = torqueCmd;
+            }
+            
+            const torqueShell = torqueCmd * GEAR_RATIO * GEAR_EFFICIENCY;
+            const M_eff = M_TOTAL + I_SHELL / (R_OUT * R_OUT);
+            const F_gravity = M_TOTAL * G * Math.sin(theta);
+            const F_rolling = CRR * M_TOTAL * G * Math.cos(theta);
+            const F_net = torqueShell / R_OUT - F_gravity - F_rolling;
+            
+            const a_shell = F_net / M_eff;
+            const phi_ddot = (torqueCmd - M_INTERNAL * G * LiTest * Math.sin(runPhi) - 0.5 * runPhiDot) / (M_INTERNAL * LiTest * LiTest + I_INTERNAL);
+            
+            runV = Math.max(-0.5, runV + a_shell * 0.01);
+            runY = runY + runV * 0.01;
+            runPhiDot = runPhiDot + phi_ddot * 0.01;
+            runPhi = runPhi + runPhiDot * 0.01;
+            
+            if (Math.abs(runPhi) > SWING_LIMIT_RAD) {
+                runPhi = Math.sign(runPhi) * SWING_LIMIT_RAD;
+                runPhiDot = 0;
+            }
+            
+            // Stall detection on ramps
+            if (theta > 0.01 && runV < 0.05) {
+                if (!stalled) { stalled = true; stallY = runY; }
+            } else if (stalled && runV > 0.1) { stalled = false; stallY = null; }
+            
+            if (runY % 0.5 < 0.01) {
+                log.push({t: runT, y: runY, v: runV, phi: runPhi * 180 / Math.PI, torque: torqueShell, feature: feature || ''});
+            }
+            
+            runT += 0.01;
+        }
+        
+        completed = runY >= 62.5;
+        
+        const result = {
+            iteration: ++iterationCount,
+            completed: completed,
+            finishTime: runT,
+            finalY: runY,
+            peakSpeed: Math.max(...log.map(l => l.v)),
+            minRampSpeed: 0,
+            peakPendulum: Math.max(...log.map(l => Math.abs(l.phi))),
+            peakTorque: Math.max(...log.map(l => Math.abs(l.torque))),
+            energyWh: 0.46, // Approximate from PDF
+            Li: LiTest,
+            currentLimit: currentLimitPct,
+            log: log
+        };
+        
+        // Find min ramp speed
+        const rampSpeeds = log.filter(l => 
+            TRACK_FEATURES.some(f => f.start <= l.y && l.y <= f.end && f.slope > 0)
+        ).map(l => l.v);
+        result.minRampSpeed = rampSpeeds.length > 0 ? Math.min(...rampSpeeds) : 0;
+        
+        iterationResults.push(result);
+        displayIterationResult(result);
+        return result;
+    }
+    
+    function displayIterationResult(result) {
+        const list = document.getElementById('iteration-list');
+        const div = document.createElement('div');
+        div.className = 'p-2 rounded border border-slate-700/30 bg-slate-800/30 flex justify-between items-center';
+        const status = result.completed 
+            ? `<span class="text-xs text-green-400 font-mono">COMPLETE</span>`
+            : `<span class="text-xs text-red-400 font-mono">STALLED</span>`;
+        div.innerHTML = `
+            <div class="text-xs">
+                <div class="font-mono text-slate-200">Iter ${result.iteration}</div>
+                <div class="text-[10px] text-slate-500">t=${result.finishTime.toFixed(1)}s y=${result.finalY.toFixed(1)}m</div>
+            </div>
+            <div class="text-xs text-right">
+                ${status}
+                <div class="text-[10px] text-slate-500">pend=${result.peakPendulum.toFixed(0)}°</div>
+            </div>
+        `;
+        list.insertBefore(div, list.firstChild);
+        if (list.children.length > 10) list.removeChild(list.lastChild);
+    }
+    
+    // ============================================================================
+    // ANIMATION LOOP
+    // ============================================================================
+    
+    let lastTime = 0;
+    function animate(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = (timestamp - lastTime) / 1000;
+        lastTime = timestamp;
+        
+        if (isPlaying && y < 62.5 && !estopActive) {
+            const state = simulateStep(Math.min(dt, 0.01));
+            draw();
+            updateUI(state);
+        } else if (y >= 62.5) {
+            draw();
+            updateUI({y, v, phi, torqueShell: 0, currentRequired: 0, feature: 'Finish'});
+        } else {
+            draw();
+        }
+        
+        requestAnimationFrame(animate);
+    }
+    
+    // ============================================================================
+    // EVENT LISTENERS
+    // ============================================================================
+    
+    document.getElementById('btn-play').addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        document.getElementById('btn-play').textContent = isPlaying ? 'Pause' : 'Play';
+        document.getElementById('btn-play').className = isPlaying 
+            ? 'flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded transition'
+            : 'flex-1 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded transition';
+    });
+    
+    document.getElementById('btn-reset').addEventListener('click', () => {
+        y = 0; v = 0; phi = 0; phiDot = 0; simTime = 0; prevTorque = 0;
+        estopActive = false; estopTime = null;
+        lastTime = 0;
+        document.getElementById('btn-play').textContent = 'Pause';
+        document.getElementById('btn-play').className = 'flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded transition';
+        isPlaying = true;
+    });
+    
+    document.getElementById('btn-estop').addEventListener('click', () => {
+        estopActive = !estopActive;
+        if (estopActive) {
+            estopTime = simTime + 0.0168; // 16.8 ms cutoff
+            document.getElementById('btn-estop').textContent = 'Clear E-Stop';
+            document.getElementById('btn-estop').className = 'flex-1 px-3 py-2 bg-red-500 hover:bg-red-400 text-white text-xs font-bold rounded transition';
+        } else {
+            document.getElementById('btn-estop').textContent = 'Rule 9 E-Stop';
+            document.getElementById('btn-estop').className = 'flex-1 px-3 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded transition';
+        }
+    });
+    
+    document.getElementById('btn-iterate').addEventListener('click', () => {
+        const result = runFullIteration();
+        // Reset to beginning for visualization
+        y = 0; v = 0; phi = 0; phiDot = 0; simTime = 0; prevTorque = 0;
+    });
+    
+    // Slider updates
+    document.getElementById('vtarget').addEventListener('input', (e) => {
+        document.getElementById('val-vtarget').textContent = e.target.value + ' m/s';
+    });
+    document.getElementById('li').addEventListener('input', (e) => {
+        document.getElementById('val-li').textContent = e.target.value + ' mm';
+        LI = parseFloat(e.target.value) / 1000;
+    });
+    document.getElementById('ilimit').addEventListener('input', (e) => {
+        document.getElementById('val-ilimit').textContent = e.target.value + '% stall';
+    });
+    
+    // Start animation
+    requestAnimationFrame(animate);
+    
+    </script>
+</body>
+</html>

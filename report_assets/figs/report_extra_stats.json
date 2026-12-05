@@ -1,0 +1,15 @@
+{
+  "pend_static_slope_deg": 15.23,
+  "pend_static_step_mm": 12.3,
+  "pend_dynamic_slope_deg": 11.68,
+  "w_gc_rad_s": 1.45,
+  "phase_margin_deg": 89.4,
+  "delay_margin_ms": 1074.7,
+  "drop_rigid_G": 136.3,
+  "drop_compliant_G": 25.7,
+  "thermal_rise_run_C": 0.74,
+  "thermal_rise_30m_C": 9.14,
+  "runs_per_80pct_charge": 292,
+  "total_elec_with_avionics_J": 1663.6,
+  "mean_bus_power_with_avionics_W": 42.1
+}

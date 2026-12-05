@@ -1,0 +1,70 @@
+#,Component / Line Item,Section,Baseline Cost (INR),Option A: Commercial Cost-Down (INR),Option B: Student / College Workshop Max Savings (INR),Cost-Reduction Action & Engineering Rationale
+M1,61902-2RS1 Pole Bearings (x2),Bought-out mechanical,1098,320,260,Buy NBC/ZKL/61902-2RS at Nagdevi bearing market (₹130-160/ea) instead of ₹549 retail
+M2,6001-2RSH Spindle Bearings (x2),Bought-out mechanical,600,300,240,Buy NBC/SKF wholesale (₹120-150/ea)
+M3,"Ball-transfer units 1"" (x4)",Bought-out mechanical,1080,480,320,Use SS CY-25A units (₹80-120/ea IndiaMART) instead of ₹270 CY-25D
+M4,Sintered-bronze bushes 12x16x8 (x2),Bought-out mechanical,180,180,140,Local Nagdevi dealer price
+M5,Circlips DIN 471 + collars,Bought-out mechanical,150,150,100,Local hardware bulk
+R1,Al 6061-T6 10mm plate (Joiner/Tie/Hangers/Mount),Raw material,6552,4200,2270,Opt A: Re-use center offcut for R2/R5; Opt B: Split Joiner Ring into 4 bolted arcs -> 500x500x8mm plate (5.4kg)
+R2,Al 6061-T6 6mm plate (Cradle/Pitch plate),Raw material,819,0,0,"Cut directly from R1 center offcut (>3,000 cm2 wasted inside Joiner/Tie ring center!)"
+R3,Al 6061-T6 bar Ø60x300mm (Bosses/Trunnions/Hub),Raw material,1030.5,900,900,Nagdevi stock bar @ ₹390/kg
+R4,Al 6061-T6 bar Ø16x1.2m (Support rods x4),Raw material,292.5,292.5,292.5,Standard bar; alternatively buy exact Ø14 bright Al bar & skip turning (F12)
+R5,Al 6061-T6 Ø250x45 billet (Flywheel drum),Raw material,2682,1100,850,Laser-cut 10mm MS rim ring + 4mm Al web (eliminates 3.5 kg billet chip waste!)
+R6,EN8/1045 bright steel bar (Shafts/Pin),Raw material,306,306,306,Keep 1045 CD bright bar
+R7,G-10 / FR-4 8mm sheet 600x600mm,Raw material,1560,1560,950,Opt B: 5mm Al 5052 or 4mm FR-4 offcut (stronger/stiffer & skips glass-dust routing)
+R8,Polycarbonate 6mm clear UV sheets (x2),Raw material,7750,5100,0,Opt A: 4-5mm UV PC (~₹165/sqft); Opt B: Pre-made Ø700 PC/Acrylic security domes (see F2)
+F1,Hemisphere plug mould (one-off),Fabrication & machining,12000,1500,0,Opt A: Flat MDF/MS open-ring clamp for free-blow forming; Opt B: Off-the-shelf Ø700 domes (0 mould)
+F2,Thermoform/Purchase Ø700 Hemispheres (x2),Fabrication & machining,9000,5500,6000,Opt A: Free-blow PC hemispheres; Opt B: Stock Ø700mm polycarbonate security/light domes (₹3k/half)
+F3,Waterjet/Laser cut Al nest,Fabrication & machining,3500,2200,1400,Fiber laser Al nest (faster than waterjet; smaller split-ring nest in Opt B)
+F4,CNC finish: Joiner Ring,Fabrication & machining,2700,1800,900,Do chamfer & 12x M4 drill/tap on college drill press/rotary table; only skim spigot lip
+F5,CNC finish: Tie Ring,Fabrication & machining,1800,900,0,Laser-cut exact rod/bolt holes directly in F3; hand-deburr in college workshop
+F6,Pole bearing bosses (x2),Fabrication & machining,1800,1500,600,Keep precision Ø28 H7 bore on job-shop lathe; drill 6x M4 at college
+F7,Polar trunnions (x2),Fabrication & machining,3000,2000,750,Turn Ø15 k6 pin on college/local lathe + laser-cut flat gusset arms welded/bolted
+F8,Drive hanger brackets (x2),Fabrication & machining,2700,1200,300,Laser-cut tight holes in F3; hand-ream H7 at college
+F9,Pivot hub,Fabrication & machining,1050,900,400,Lathe bore Ø12 + Ø8 pin at college workshop
+F10,Flywheel step-up mount,Fabrication & machining,1800,1200,450,Laser-cut top/bottom plates + M4/M5 spacer standoffs (0 VMC pocketing!)
+F11,Battery cradle + pitch mount plate,Fabrication & machining,1800,1200,300,Laser-cut bend-tab slot trays in F3 & bend on college brake/vise
+F12,Support rods (x4),Fabrication & machining,960,600,200,Buy Ø14 stock bar & cut/thread M8 ends manually on college lathe
+F13,Flywheel drum turning + balancing,Fabrication & machining,3000,1000,350,Laser-cut MS rim + skim hub in lathe & static-balance on knife-edge/bearings (G6.3 at 900rpm ok)
+F14,Steel shafts (x4),Fabrication & machining,1800,1500,750,College manual lathe + E-clip grooves
+F15,Pendulum arm + bob (OR P-15 conrod),Fabrication & machining,1800,1500,600,If using surplus P-15 Forged Conrod (~₹400 scrap) or college weld/cut MS bar
+F16,G-10 deck CNC routing,Fabrication & machining,1750,1400,0,Opt B: Laser-cut if 5mm Al OR jig-saw + hole-saw pockets at college
+F17,Clear anodising of Al parts,Fabrication & machining,1500,0,0,Skip Type II anodising for competition prototype (use Loctite 638 on bearing seats)
+G1,Spur gear 35T m2 12mm brass,Gears (custom-cut),1800,900,700,Buy Nagdevi stock m2 35T/36T gear blank (steel/brass) & bore Ø32
+G2,Spur gear 20T m2 12mm brass,Gears (custom-cut),950,450,350,Stock m2 20T blank + bore Ø12
+G3,Pinion 14T m2 12mm brass,Gears (custom-cut),700,450,350,Stock m2 14T/15T steel pinion + Ø6 D-flat bore (avoid undersized brass wear)
+G4,Gear 36T m2 nylon/Al,Gears (custom-cut),650,450,350,Stock m2 36T steel/Delrin gear
+G5,Pinion 12T m2 shifted,Gears (custom-cut),750,500,400,Swap to Mod-1.5 17T:51T or stock m2 13T:39T so zero custom profile shift hobbing!
+E1,Pitch motor Johnson 12V 100rpm,Electrical & electronics,429,429,429,Keep Rytronics listing (bench test torque!)
+E2,Wheel motor Johnson 12V 300rpm,Electrical & electronics,509,509,509,Keep Robocraze listing
+E3,SLA 12V 7.2Ah (x2 matched),Electrical & electronics,1780,1780,1780,Keep Amaron Quanta @ ₹890/ea
+E4,BTS7960 43A H-bridge (x2),Electrical & electronics,885,628,628,Source from Indian Hobby Center ₹314/ea (listed directly in user vendor notes!)
+E5,Raspberry Pi 3B+ / Zero 2 W,Electrical & electronics,4249,4249,1750,"Opt B: Raspberry Pi Zero 2 W (same BCM2710 quad-A53 core, runs 20Hz OpenCV cleanly; ₹0 if lab-loaned)"
+E6,microSD 32GB A1/U1,Electrical & electronics,450,350,350,SanDisk Ultra/Edge retail
+E7,ESP32-WROOM-32 DevKitC 38-pin,Electrical & electronics,450,380,320,Standard local electronics market (Lamington Rd Mumbai)
+E8,IMU BNO085 vs MPU6050,Electrical & electronics,2200,2200,180,Opt B: MPU-6050 (₹180) + optical yaw correction (BOM itself notes ₹150 fallback!)
+E9,USB UVC 120deg Wide-Angle Camera,Electrical & electronics,1500,850,650,720p OV9726/OV2710 120° UVC board cam (20Hz planner only uses 640x480!)
+E10,74HCT245 octal buffer + DIP-20,Electrical & electronics,60,60,60,KEEP — critical 3.3V->5V CMOS fix for IBT-2 inputs
+E11,IS sense resistors + BAT54S clamps,Electrical & electronics,80,80,80,KEEP — critical ADC spike protection
+E12,DC-DC Buck 12->5.1V 5A,Electrical & electronics,450,350,280,XL4015 5A adjustable buck w/ heatsink (~₹150-280)
+E13,E-Stop RX (433MHz + watchdog),Electrical & electronics,450,280,200,433 MHz RX (₹120) + 555 missing-pulse watchdog relay driver (no ₹350 Nano needed!)
+E14,E-Stop TX (433MHz + mushroom + 9V),Electrical & electronics,750,500,380,433 MHz TX + 555 astable oscillator heartbeat + mushroom NC/NO switch (replaces 2nd Nano)
+E15,Main Relay 12V 40A SPST-NO + diode,Electrical & electronics,300,220,180,Automotive 40A relay + base at local auto parts shop
+E16,Main fuse 25A ATO + inline 10AWG,Electrical & electronics,150,120,100,Auto shop
+E17,Battery isolator switch 50A,Electrical & electronics,450,300,220,Compact toggle/key isolator
+E18,XT60 pairs (x4),Electrical & electronics,240,200,160,Lamington Rd bulk pack
+E19,Silicone/Flexible Power Wire (4m),Electrical & electronics,600,320,220,1m flexible silicone for moving joint (₹150) + 3m Finolex 4 sqmm copper (₹100-170)
+E20,"Signal wiring kit (JST-XH, Dupont, heatshrink)",Electrical & electronics,600,450,350,Local Lamington Rd kit
+E21,Interface perf PCB + terminals,Electrical & electronics,350,250,200,Perfboard + KF301 screw blocks
+E22,SLA 12V 2A smart charger,Electrical & electronics,900,550,0,Opt B: Charge from college lab bench PSU / ₹550 automatic 12V 2A charger
+C1,SS A2-70 M4 SHCS/nuts/washers,Fasteners & consumables,600,400,350,Wholesale fastener market (Nagdevi)
+C2,SS M5/M6 hardware pack,Fasteners & consumables,500,350,300,Wholesale fastener market
+C3,M4 brass inserts (x30),Fasteners & consumables,240,200,150,Local pack
+C4,Loctite 243 (10ml),Fasteners & consumables,450,400,250,Or Anabond 202 equivalent threadlocker (₹150-250)
+C5,Araldite + Loctite 638,Fasteners & consumables,600,500,350,Smaller packs
+C6,Gear grease (lithium/PTFE),Fasteners & consumables,200,150,100,Small auto-grease pouch
+C7,EPDM foam gasket strip,Fasteners & consumables,250,200,150,Hardware shop
+C8,3D-printed PETG parts (~400g),Fasteners & consumables,800,400,0,Print on college 3D printer (₹0-400 filament only)
+
+SUBTOTAL,All 65 Lines,,102382.0,61193.5,32454.5,"Option A saves INR 41,188; Option B saves INR 69,928"
+CONTINGENCY,12% Scrap/GST/Freight,,12285.84,7343.22,3894.54,
+ESTIMATED TOTAL,Excl. Spares,,114667.84,68536.72,36349.04,
